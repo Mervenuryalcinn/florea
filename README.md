@@ -1,6 +1,6 @@
 # FLORÉA — Flowers Beyond Time
 
-**🌐 Live demo: [florea.vercel.app](https://florea.vercel.app)**
+**🌐 Live demo: [florea-chi.vercel.app](https://florea-chi.vercel.app)**
 
 A premium, 3D-driven e-commerce website for handmade fabric, knitted, glass and chocolate flowers.
 The project is being built in 8 stages. **This release: Stage 1 — premium design and the 3D animated homepage.**
