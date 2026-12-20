@@ -320,3 +320,15 @@ export const KNIT_BLOOM: PetalLayer[] = [
     material: 2,
   },
 ];
+
+/** Upright, cupped tulip. */
+export const TULIP: PetalLayer[] = [
+  { count: 3, radius: 0.03, y: 0.02, closed: 0.04, open: 0.2, width: 0.3, length: 0.72, cup: 0.95, curl: -0.08, tip: 1.45 },
+  { count: 3, radius: 0.05, y: 0, closed: 0.06, open: 0.3, width: 0.34, length: 0.76, cup: 0.9, curl: 0.02, tip: 1.5, offset: 0.5 },
+];
+
+/** Daisy: two rings of slim, nearly flat petals around a domed centre. */
+export const DAISY: PetalLayer[] = [
+  { count: 13, radius: 0.1, y: 0.01, closed: 0.9, open: 1.32, width: 0.085, length: 0.52, cup: 0.3, curl: 0.12, tip: 1.15, offset: 0.5 },
+  { count: 14, radius: 0.11, y: 0, closed: 0.95, open: 1.45, width: 0.09, length: 0.56, cup: 0.25, curl: 0.18, tip: 1.15 },
+];

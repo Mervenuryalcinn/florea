@@ -1,73 +1,31 @@
+import Image from "next/image";
 import Link from "next/link";
-
-const MATERIALS = [
-  {
-    no: "I",
-    name: "Fabric",
-    line: "Silk, satin & velvet",
-    lasts: "Keepsake · lasts for years",
-    field: "from-[#ecd0cc] via-[#e2b6b4] to-[#c98f93]",
-    ink: "text-charcoal",
-  },
-  {
-    no: "II",
-    name: "Knitted",
-    line: "Yarn, stitch by stitch",
-    lasts: "Keepsake · lasts for years",
-    field: "from-[#f3ebe0] via-[#e5d6c2] to-[#b9c2ad]",
-    ink: "text-charcoal",
-  },
-  {
-    no: "III",
-    name: "Glass",
-    line: "Drawn & shaped in the flame",
-    lasts: "Keepsake · handle with care",
-    field: "from-[#2f4c42] via-[#263e35] to-[#1a2b25]",
-    ink: "text-ivory",
-  },
-  {
-    no: "IV",
-    name: "Chocolate",
-    line: "Tempered, gilded, edible",
-    lasts: "Edible · has a best-before date",
-    field: "from-[#5a3426] via-[#3b2017] to-[#21130e]",
-    ink: "text-ivory",
-  },
-];
+import { MATERIALS } from "@/lib/catalog/materials";
+import { COLLECTIONS } from "@/lib/catalog/collections";
+import { PRODUCTS, STEM_PRODUCTS, imageFor } from "@/lib/catalog/products";
+import { ProductCard } from "@/components/shop/ProductCard";
 
 const SIGNATURES = [
   {
     title: "Build your own bouquet",
-    text: "Choose flowers, materials, colours, wrapping and ribbon, and watch your bouquet change in 3D as you compose it.",
+    text: "Mix flowers from all six crafts, choose wrapping and ribbon, and watch your bouquet take shape in 3D as you compose it.",
     href: "/customize",
   },
   {
-    title: "See it in your space",
-    text: "Place a bouquet on your table or shelf through your phone’s camera before you order — on supported devices.",
-    href: "/shop",
+    title: "See your bag as one bouquet",
+    text: "Buy single stems or bouquets — your bag shows everything you’ve chosen together, in 3D, before you order.",
+    href: "/cart",
   },
   {
     title: "A surprise made for you",
-    text: "A small gift, a handwritten note and an occasion card with every order — and, if you wish, a zodiac-themed touch.",
-    href: "/subscription",
+    text: "A small gift from the atelier and a handwritten occasion card with every order.",
+    href: "/faq",
   },
   {
     title: "Every flower has a story",
     text: "Follow each piece from material to finished bloom, and meet the artisan whose hands made it.",
     href: "/our-story",
   },
-];
-
-const COLLECTIONS = [
-  { name: "Mother’s Day", tone: "#D9A6A7" },
-  { name: "Valentine’s Day", tone: "#743C50" },
-  { name: "Anniversary", tone: "#C4A77D" },
-  { name: "Wedding", tone: "#EFE6DA" },
-  { name: "Forever Flowers", tone: "#263E35" },
-  { name: "Chocolate Moments", tone: "#3B2017" },
-  { name: "Winter Elegance", tone: "#B9C4C9" },
-  { name: "Just Because", tone: "#E2C9A6" },
-  { name: "Birthday", tone: "#E8B9A0" },
 ];
 
 export function HomeSections() {
@@ -78,7 +36,7 @@ export function HomeSections() {
         <div className="mx-auto max-w-[1600px]">
           <div className="grid gap-10 md:grid-cols-[1fr_1.1fr] md:items-end">
             <h2 id="materials-title" className="font-display text-[clamp(2.4rem,5vw,4.8rem)] leading-[0.98]">
-              Four materials. <br />
+              Six crafts. <br />
               <em className="font-editorial italic text-burgundy">One devotion.</em>
             </h2>
             <p className="max-w-lg text-[1.02rem] leading-relaxed text-charcoal/70 md:justify-self-end">
@@ -87,33 +45,59 @@ export function HomeSections() {
             </p>
           </div>
 
-          <ul className="mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {MATERIALS.map((m, i) => (
-              <li key={m.name} className={i % 2 ? "lg:mt-16" : ""}>
-                <Link
-                  href="/shop"
-                  className={`group relative flex aspect-[3/4.4] flex-col justify-between overflow-hidden rounded-[2px] bg-gradient-to-br p-7 ${m.field} ${m.ink}`}
-                >
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-current opacity-15 transition-transform duration-[1.6s] ease-[var(--ease-luxe)] group-hover:scale-125"
-                  />
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute -right-6 -top-6 h-40 w-40 rounded-full border border-current opacity-10 transition-transform duration-[1.6s] ease-[var(--ease-luxe)] group-hover:scale-150"
-                  />
-                  <span className="font-editorial text-xl italic opacity-80">{m.no}</span>
-                  <span>
-                    <span className="block font-display text-[2.6rem] leading-none">{m.name}</span>
-                    <span className="mt-3 block font-editorial text-lg italic opacity-80">{m.line}</span>
-                    <span className="mt-8 flex items-center justify-between border-t border-current/25 pt-4">
-                      <span className="eyebrow opacity-75">{m.lasts}</span>
-                      <span className="transition-transform duration-500 group-hover:translate-x-1">→</span>
+          <ul className="mt-20 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+            {MATERIALS.map((m, i) => {
+              const sample = STEM_PRODUCTS.find((p) => p.material === m.id)!;
+              return (
+                <li key={m.id} className={i % 2 ? "lg:mt-14" : ""}>
+                  <Link
+                    href={`/shop?material=${m.id}`}
+                    className={`group relative flex aspect-[3/4.6] flex-col justify-between overflow-hidden rounded-[2px] p-5 ${m.ink === "light" ? "text-ivory" : "text-charcoal"}`}
+                    style={{ background: m.swatch }}
+                  >
+                    <Image
+                      src={imageFor(sample)}
+                      alt=""
+                      fill
+                      sizes="(min-width:1024px) 16vw, 50vw"
+                      className="object-contain p-[12%] pb-[30%] opacity-95 transition-transform duration-[1.4s] ease-[var(--ease-luxe)] group-hover:-translate-y-2 group-hover:scale-105"
+                    />
+                    <span className="relative font-editorial text-lg italic opacity-80">0{i + 1}</span>
+                    <span className="relative">
+                      <span className="block font-display text-[1.9rem] leading-none">{m.short}</span>
+                      <span className="mt-3 flex items-center justify-between border-t border-current/25 pt-3">
+                        <span className="text-[0.6rem] uppercase tracking-[0.18em] opacity-80">{m.longevity}</span>
+                        <span className="transition-transform duration-500 group-hover:translate-x-1">→</span>
+                      </span>
                     </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      {/* Bestsellers */}
+      <section className="bg-cream px-5 py-28 md:px-10" aria-labelledby="best-title">
+        <div className="mx-auto max-w-[1600px]">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <h2 id="best-title" className="font-display text-[clamp(2.2rem,4.2vw,3.8rem)] leading-none">
+              Most <em className="font-editorial italic text-burgundy">loved</em>
+            </h2>
+            <Link href="/shop" className="btn btn-ghost">
+              Shop all <span className="btn-arrow">→</span>
+            </Link>
+          </div>
+          <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+            {[...PRODUCTS]
+              .sort((x, y) => y.popularity - x.popularity)
+              .slice(0, 8)
+              .map((p) => (
+                <li key={p.slug}>
+                  <ProductCard product={p} />
+                </li>
+              ))}
           </ul>
         </div>
       </section>
@@ -128,7 +112,7 @@ export function HomeSections() {
               <em className="font-editorial italic text-rose">not for a season.</em>
             </h2>
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-ivory/60">
-              These experiences open one by one as the atelier grows. Each link shows its current status honestly.
+              Every piece is made to order, by hand, for one particular person and moment.
             </p>
           </div>
           <ol className="divide-y divide-ivory/12 border-y border-ivory/12">
@@ -166,11 +150,11 @@ export function HomeSections() {
           </div>
           <ul className="mt-16 border-t border-charcoal/15">
             {COLLECTIONS.map((c) => (
-              <li key={c.name} className="border-b border-charcoal/15">
-                <Link href="/collections" className="group flex items-center gap-6 py-6 md:py-7">
+              <li key={c.slug} className="border-b border-charcoal/15">
+                <Link href={`/collections/${c.slug}`} className="group flex items-center gap-6 py-6 md:py-7">
                   <span
                     className="h-3 w-3 shrink-0 rounded-full ring-1 ring-charcoal/10 transition-transform duration-700 ease-[var(--ease-luxe)] group-hover:scale-[2.2]"
-                    style={{ background: c.tone }}
+                    style={{ background: c.accent }}
                   />
                   <span className="font-display text-[clamp(1.6rem,3.2vw,2.8rem)] leading-none transition-transform duration-700 ease-[var(--ease-luxe)] group-hover:translate-x-3">
                     {c.name}

@@ -40,6 +40,7 @@ body {
   color: var(--color-charcoal);
 }
 
+@layer components {
 /* Small letter-spaced labels used across the editorial layout */
 .eyebrow {
   font-family: var(--font-sans);
@@ -112,6 +113,8 @@ body {
 
 [data-story] {
   --p: 0;
+}
+
 }
 
 /* ─────────────── Scroll story: progress-driven text (no React re-renders) ───────────────

@@ -27,6 +27,7 @@ const columns = [
     links: [
       { href: "/faq", label: "FAQ & Delivery" },
       { href: "/account", label: "My account" },
+      { href: "/wishlist", label: "Wishlist" },
       { href: "/privacy", label: "Privacy (KVKK)" },
       { href: "/terms", label: "Terms & Conditions" },
     ],

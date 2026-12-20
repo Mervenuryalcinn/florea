@@ -2,139 +2,108 @@
 
 **🌐 Live demo: [florea-chi.vercel.app](https://florea-chi.vercel.app)**
 
-A premium, 3D-driven e-commerce website for handmade fabric, knitted, glass and chocolate flowers.
-The project is being built in 8 stages. **This release: Stage 1 — premium design and the 3D animated homepage.**
+A premium, 3D-driven e-commerce website for handmade flowers in six crafts: **fabric, knitted, glass, chocolate, brick and chenille**.
 
 ---
 
-## What's in Stage 1
+## Features
 
-| Area | Status |
+| Area | What works |
 |---|---|
-| Brand identity (colour palette, Playfair Display / Cormorant Garamond / Inter, button and link styles) | ✅ Working |
-| Header (desktop navigation, full-screen mobile menu, search / account / wishlist / cart icons), footer | ✅ Working |
-| Cinematic scroll story — 6 distinct 3D chapters in a single WebGL canvas, with camera transitions | ✅ Working |
-| Hero: floating bouquet, blooms opening on load, drifting petals, champagne-gold dust particles | ✅ |
-| 01 Fabric: a peony that unfolds as you scroll, weave texture revealed up close, colour journey, fabric swatches | ✅ |
-| 02 Knitted: yarn strands travelling from a yarn ball into the flower, knitted petals forming one by one | ✅ |
-| 03 Glass: a transparent glass lily that refracts light (transmission), shifting glass tints, moving light bands behind it | ✅ |
-| 04 Chocolate: chocolate petals gliding in and assembling into a rose, gold leaf, gilded plinth | ✅ |
-| 05 Finale: all four materials side by side — "Not just flowers. Memories made to last." | ✅ |
-| Three production-step captions per chapter that change as you scroll | ✅ |
-| Responsive layout (camera pulls back on portrait screens, copy moves below, 2×2 finale on phones) | ✅ |
-| `prefers-reduced-motion` support, static backdrop when WebGL is unavailable, 3D error boundary | ✅ |
-| Performance: 3D code is client-only and lazy-loaded, off-screen scenes are not drawn, rendering stops after the story, lower resolution on phones | ✅ |
-| SEO: metadata, Open Graph, `sitemap.xml`, `robots.txt`, Organization JSON-LD | ✅ |
-| Newsletter form: server-side Zod validation + KVKK consent; **storage arrives in Stage 3** (currently returns a "demo mode" message) | ⚠️ Partial |
-| Prisma database schema for every stage (`prisma/schema.prisma`) | ✅ Written and validated — migrations in Stage 3 |
-| Shop, Collections, Customize and other pages | ⏳ An honest "in preparation" page that states which stage it opens in |
+| **Cinematic homepage** | Scroll story with distinct 3D scenes (fabric, knitted, glass, chocolate), six-craft overview, bestsellers, collections |
+| **Shop** | 28 products (22 single-stem flowers + 6 mixed bouquets), search, filters by **material, how to buy, colour, collection, price**, sorting, URL-shareable filters, mobile filter drawer |
+| **Ways to buy** | Single stem · bouquet of 5 / 9 / 15 of one flower · ready mixed bouquet · custom bouquet from the studio |
+| **Product pages** | Colour options, purchase format, single-stem and bouquet images, **interactive 3D viewer**, care & material details, Product JSON-LD |
+| **Bag → bouquet preview** | Everything in the bag is shown **together as one bouquet in 3D**; optional hand-tying of single stems with wrapping and ribbon |
+| **AI bouquet photo** | Optional: with `OPENAI_API_KEY` set, signed-in customers can create an AI photo impression (3 per day, server-side prompt) |
+| **Bouquet studio** | Mix any flowers and colours, choose wrapping and ribbon, live 3D preview, save design / share link, add to bag |
+| **Accounts** | Sign up, sign in, **Google sign-in**, email confirmation, password reset, profile, order history, order details |
+| **Checkout** | Address, occasion card, note; order saved in the database with **server-side price calculation** |
+| **Wishlist** | Works for guests (on device) and syncs to the account after sign-in |
+| **Pages** | Collections + 9 collection pages, Our Story, Artisans, Sustainability, Subscription (request form), FAQ, Contact (form), Privacy (KVKK), Terms |
+| **SEO** | Metadata, Open Graph, sitemap with all products, robots.txt, structured data |
 
-### Good to know
-- **The 3D flowers are procedural.** They are generated in code with Three.js (petal geometry, fabric/knit textures, glass and chocolate materials). They are not photorealistic models of real products; real `.glb` models will be connected to the product viewer in Stage 5.
-- **No photography yet.** The site uses 3D scenes and typography instead of product photos. Real photography will be added in Stage 2 once available.
-- The site copy is currently in English. Turkish language support can be added in a later stage.
+### Honest limits
+- **Online payment is not connected yet.** Orders are saved as *Awaiting payment*; no card data is ever collected. An iyzico / PayTR integration is the next step.
+- **3D flowers are procedural** (generated in code). Product images in `public/catalog` are rendered from the same models, not photographs.
+- **Products, artisans and prices are demo data.**
+- Brick Flowers are described as built from plastic building bricks; the LEGO® name and logo are not used.
 
 ---
 
 ## Tech stack
 
-- **Next.js 15 (App Router)**, React 19, TypeScript (strict)
-- **Tailwind CSS 4**, Framer Motion (menu), **GSAP ScrollTrigger** (scroll)
-- **Three.js + React Three Fiber + Drei** (3D)
-- **Zod** (validation), **Prisma 6 + PostgreSQL** (from Stage 3)
-- Fonts are self-hosted via `@fontsource` (no requests to Google Fonts)
-
-## Project structure
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Framer Motion · GSAP · Three.js / React Three Fiber / Drei · Supabase (Postgres + Auth) · Zod
 
 ```
 src/
-  app/                    pages, layout, sitemap, robots, API routes
-    [slug]/page.tsx       "in preparation" page for later-stage routes
-    api/newsletter/       newsletter endpoint (Zod validation)
+  app/                    pages and API routes (shop, cart, checkout, account, auth…)
   components/
-    layout/               Header, Footer, Logo, icons, newsletter form
-    home/                 ScrollStory (scroll + copy), HomeSections, chapter copy
-    three/
-      StoryCanvas.tsx     single Canvas, camera rig, lighting, stations
-      Flower.tsx          procedural flower (rose, peony, lily, knit profiles)
-      Details.tsx         stems, leaves, soft shadows, floating petals, dust
-      scenes/             Hero, Fabric, Knit, Glass, Chocolate, Experience
+    shop/                 product card, filters, product experience, cart, 3D viewer
+    three/                homepage story scenes + catalog/ (flower heads, stems, bouquets, studio)
+    auth/ layout/ ui/ home/
   lib/
-    site.ts               site settings, navigation, planned pages
-    three/                story state, stations, geometry, textures, materials
-prisma/schema.prisma      data model for the whole system
+    catalog/              products, materials, collections, pricing, artisans
+    store/                cart, wishlist, auth hooks (client)
+    supabase/             browser/server clients and config
+  middleware.ts           session refresh + protected routes (/account, /checkout)
+supabase/migrations/      database schema, product prices, place_order function
+scripts/                  catalogue image rendering and price SQL generation
 ```
 
-### How the 3D story works
-1. Each section is 200–320vh tall; GSAP ScrollTrigger measures each section's progress from 0 to 1.
-2. That value is written both to a CSS variable (`--p`) for the text animations — without React re-renders — and to a shared object in `lib/three/story.ts` that drives the 3D animations.
-3. Scenes are placed 20 units apart along the X axis. During the first 80% of a section its own animation plays; during the last 20% the camera travels to the next scene and the background colour transitions.
-4. Only scenes near the camera are visible, and once the story scrolls out of view rendering stops via `frameloop="never"`.
+### Security model
+- Every table uses **Row Level Security**: customers can only read their own profile, orders and wishlist.
+- Orders can only be created through the `place_order` database function. It reads prices from `public.products` — the browser sends *what* to buy, never *what it costs*.
+- The publishable Supabase key is safe to expose; there is no service-role key in the app.
+- The AI route validates input with Zod, builds the prompt on the server, requires sign-in and limits usage.
 
 ---
 
-## Getting started
-
-Requirement: Node.js 20+
+## Running locally
 
 ```bash
 npm install
-cp .env.example .env.local     # fill in values (not required for Stage 1)
-npm run dev                    # http://localhost:3000
+cp .env.example .env.local   # optional — defaults point to the FLORÉA Supabase project
+npm run dev                   # http://localhost:3000
 ```
 
-Production:
+Production build: `npm run build && npm start`
 
-```bash
-npm run build
-npm start
-```
+## Supabase setup (one time, in the Supabase dashboard)
 
-Stage 1 requires no paid API keys and no database.
+The database is already created (project **florea**, Frankfurt). Two settings must be made by hand:
 
-## Database (enabled in Stage 3)
+1. **Authentication → URL Configuration**
+   - *Site URL*: `https://florea-chi.vercel.app`
+   - *Redirect URLs*: add `https://florea-chi.vercel.app/**` and `http://localhost:3000/**`
+2. **Google sign-in** (Authentication → Sign In / Providers → Google)
+   - In Google Cloud Console → APIs & Services → Credentials, create an **OAuth client ID** (type *Web application*).
+   - Authorised redirect URI: `https://eahwrvwedkhckhogtodw.supabase.co/auth/v1/callback`
+   - Paste the Client ID and Client Secret into Supabase and enable the provider.
 
-The schema is ready; in Stage 3 the following will be run:
+Until Google is enabled, the "Continue with Google" button shows a friendly message and email sign-in keeps working.
 
-```bash
-# with DATABASE_URL set in .env.local
-npx prisma migrate dev --name init   # creates the tables
-npx prisma db seed                   # demo data (added in Stage 3)
-npx prisma studio                    # browse data in the browser
-```
+> Supabase's built-in email service has a low hourly limit. Before launch, add your own SMTP (Authentication → Emails → SMTP settings).
 
-Key schema decisions:
-- Prices are stored as integers in kuruş (`priceMinor`) — no floating-point errors.
-- No table stores card numbers or CVV; `Payment` keeps only the provider reference.
-- `@@unique([orderId, reason])` on `LoyaltyTransaction` — points can never be awarded twice for the same order.
-- `Review` requires an `orderId` — only purchasers can review.
-- `Subscription.recurringConsentAt` — no recurring payment without explicit consent.
-- Chocolate products are separated from keepsake flowers via `isEdible`, `shelfLifeDays` and `storageInfo`.
-- Demo data is flagged with an `isDemo` field.
+### Changing prices or products
+1. Edit `src/lib/catalog/products.ts`.
+2. Run `npm run catalog:sql` and execute the printed SQL in the Supabase SQL editor (keeps checkout prices in sync).
+3. Regenerate images if you added products or colours (see `scripts/render_catalog.py`).
 
-## Deployment (Vercel)
+## Deploying (Vercel)
 
-1. Push the project to GitHub.
-2. On vercel.com → **Add New → Project** → select the repository (Next.js is detected automatically).
-3. Under **Environment Variables**, add the required values from `.env.example` (for Stage 1 only `NEXT_PUBLIC_SITE_URL`).
-4. Click **Deploy**.
-5. Custom domain: Project → Settings → **Domains** → add your domain and enter the DNS records Vercel shows you (A / CNAME) at your domain registrar. Then update `NEXT_PUBLIC_SITE_URL` and redeploy.
+1. Push to GitHub — Vercel deploys automatically.
+2. Optional env vars in Vercel → Settings → Environment Variables: `NEXT_PUBLIC_SITE_URL`, `OPENAI_API_KEY`.
+3. Custom domain: Settings → Domains, then add the domain to Supabase's Site URL / Redirect URLs as well.
 
-Every `git push` to the main branch triggers a new deployment automatically.
-
-> Note: Vercel's free Hobby plan is for non-commercial use. Once real sales begin (Stage 4), move to the Pro plan or another host.
+> Vercel's free Hobby plan is for non-commercial use. Move to Pro (or another host) once real sales begin.
 
 ---
 
 ## Roadmap
 
-| Stage | Scope |
-|---|---|
-| **1** | ✅ Premium design and 3D animated homepage |
-| 2 | Product catalog, product details, collections, story / artisan / sustainability pages |
-| 3 | PostgreSQL connection, migrations + seed, registration / login / password reset, admin dashboard (RBAC) |
-| 4 | Cart, guest checkout, orders, coupons, iyzico / PayTR payment adapter + webhook verification |
-| 5 | GLB product viewer, AR with `model-viewer` (WebXR / Quick Look / Scene Viewer) |
-| 6 | Build-your-own-bouquet studio (3D preview, save, add to cart) |
-| 7 | Loyalty points, zodiac-themed surprise gift, subscription management |
-| 8 | SEO polish, rate limiting, security headers, KVKK legal pages, production launch |
+- iyzico / PayTR payment with webhook verification
+- Admin dashboard (orders, products, stock)
+- AR "See it in your space" with real GLB models
+- Loyalty points and coupons
+- Turkish language version

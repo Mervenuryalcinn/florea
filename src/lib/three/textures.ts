@@ -138,3 +138,26 @@ export function glowTexture() {
     true,
   );
 }
+
+/** Fine fibrous noise used for chenille fuzz and paper. */
+export function fuzzTexture() {
+  return canvasTexture("fuzz", 256, (ctx, s) => {
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, s, s);
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 2600; i++) {
+      const x = rand() * s;
+      const y = rand() * s;
+      const a = rand() * Math.PI;
+      const l = 3 + rand() * 7;
+      const v = Math.floor(80 + rand() * 175);
+      ctx.strokeStyle = `rgb(${v},${v},${v})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      ctx.stroke();
+    }
+  });
+}

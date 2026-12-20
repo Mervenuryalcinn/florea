@@ -22,7 +22,7 @@ export const CHAPTERS: Chapter[] = [
       { title: "Cutting & shaping", text: "Petals are cut by hand and curved with heated shaping tools." },
       { title: "Assembly", text: "Layer upon layer, the petals are gathered around a wired stem." },
     ],
-    cta: { href: "/shop", label: "Discover fabric flowers" },
+    cta: { href: "/shop?material=fabric", label: "Discover fabric flowers" },
   },
   {
     number: "02",
@@ -35,7 +35,7 @@ export const CHAPTERS: Chapter[] = [
       { title: "Knitting", text: "Each petal is knitted individually, its edge shaped as it grows." },
       { title: "Forming", text: "Petals are stitched together and gently set into their final curve." },
     ],
-    cta: { href: "/shop", label: "Discover knitted flowers" },
+    cta: { href: "/shop?material=knitted", label: "Discover knitted flowers" },
   },
   {
     number: "03",
@@ -48,7 +48,7 @@ export const CHAPTERS: Chapter[] = [
       { title: "Shaping", text: "Petals are pulled, curved and joined while the glass is still alive." },
       { title: "Annealing", text: "The finished piece cools slowly so that it lasts." },
     ],
-    cta: { href: "/shop", label: "Discover glass flowers" },
+    cta: { href: "/shop?material=glass", label: "Discover glass flowers" },
   },
   {
     number: "04",
@@ -61,7 +61,7 @@ export const CHAPTERS: Chapter[] = [
       { title: "Petals", text: "Each petal is formed and set, then assembled into a rose." },
       { title: "Gilding", text: "Edible gold leaf is laid by hand to finish the piece." },
     ],
-    cta: { href: "/shop", label: "Discover chocolate flowers" },
+    cta: { href: "/shop?material=chocolate", label: "Discover chocolate flowers" },
     note: "Edible — unlike our keepsake flowers, chocolate has a shelf life. Storage and best-before details come with every box.",
   },
 ];
