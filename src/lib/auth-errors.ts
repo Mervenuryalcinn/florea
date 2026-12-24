@@ -1,12 +1,14 @@
-/** Friendly messages for Supabase auth errors. */
-export function authMessage(message: string) {
+import type { Dict } from "@/lib/i18n/dict";
+
+/** Friendly, localised messages for Supabase auth errors. */
+export function authMessage(message: string, e: Dict["auth"]["errors"]) {
   const m = message.toLowerCase();
-  if (m.includes("invalid login")) return "That email and password don’t match. Please try again.";
-  if (m.includes("email not confirmed")) return "Please confirm your email first — we’ve sent you a link.";
-  if (m.includes("already registered") || m.includes("already been registered")) return "An account with this email already exists. Try signing in.";
-  if (m.includes("password should be")) return "Please choose a password of at least 8 characters.";
-  if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Please wait a minute and try again.";
-  if (m.includes("same password")) return "Your new password must be different from the old one.";
+  if (m.includes("invalid login")) return e.invalidLogin;
+  if (m.includes("email not confirmed")) return e.notConfirmed;
+  if (m.includes("already registered") || m.includes("already been registered")) return e.exists;
+  if (m.includes("password should be")) return e.short;
+  if (m.includes("rate limit") || m.includes("too many")) return e.rate;
+  if (m.includes("same password")) return e.same;
   return message;
 }
 

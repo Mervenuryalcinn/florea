@@ -10,6 +10,9 @@ import { mainNav, siteConfig } from "@/lib/site";
 import { totals, useCart } from "@/lib/store/cart";
 import { useWishlist, useWishlistSync } from "@/lib/store/wishlist";
 import { useUser } from "@/lib/store/auth";
+import { useT } from "@/lib/i18n/client";
+import { LocaleSwitcher } from "./LocaleSwitcher";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 export function Header() {
   const pathname = usePathname();
@@ -23,7 +26,16 @@ export function Header() {
   const wish = useWishlist().length;
   const user = useUser();
   const searchInput = useRef<HTMLInputElement>(null);
+  const { t } = useT();
+  const [isAdmin, setIsAdmin] = useState(false);
   useWishlistSync();
+
+  useEffect(() => {
+    if (!user) return setIsAdmin(false);
+    supabaseBrowser()
+      .rpc("is_admin")
+      .then(({ data }) => setIsAdmin(Boolean(data)));
+  }, [user]);
 
   const immersive = pathname === "/";
 
@@ -83,7 +95,7 @@ export function Header() {
                 return (
                   <li key={item.href}>
                     <Link href={item.href} className={`link-line pb-1 ${active ? "[background-size:100%_1px]" : ""}`} aria-current={active ? "page" : undefined}>
-                      {item.label}
+                      {t.nav[item.key]}
                     </Link>
                   </li>
                 );
@@ -95,7 +107,7 @@ export function Header() {
             type="button"
             onClick={() => setOpen(true)}
             className="flex h-10 w-10 items-center justify-start lg:hidden"
-            aria-label="Open menu"
+            aria-label={t.header.openMenu}
             aria-expanded={open}
             aria-controls="mobile-menu"
           >
@@ -108,18 +120,24 @@ export function Header() {
           <Logo />
 
           <div className="flex items-center justify-end gap-0.5 md:gap-2">
-            <button type="button" onClick={() => setSearch((s) => !s)} aria-label="Search" aria-expanded={search} className="hidden h-10 w-10 items-center justify-center rounded-full transition-opacity hover:opacity-60 sm:flex">
+            <LocaleSwitcher className="mr-2 hidden md:flex" />
+            {isAdmin && (
+              <Link href="/admin" className="mr-1 hidden rounded-full border border-current/30 px-3 py-1 text-[0.62rem] uppercase tracking-[0.18em] hover:border-current lg:inline-block">
+                {t.header.admin}
+              </Link>
+            )}
+            <button type="button" onClick={() => setSearch((s) => !s)} aria-label={t.header.search} aria-expanded={search} className="hidden h-10 w-10 items-center justify-center rounded-full transition-opacity hover:opacity-60 sm:flex">
               <SearchIcon />
             </button>
-            <HeaderIcon href={user ? "/account" : "/login"} label={user ? "My account" : "Sign in"} className="hidden sm:flex">
+            <HeaderIcon href={user ? "/account" : "/login"} label={user ? t.header.account : t.header.signIn} className="hidden sm:flex">
               <UserIcon />
               {user && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-current" aria-hidden />}
             </HeaderIcon>
-            <HeaderIcon href="/wishlist" label={`Wishlist${wish ? `, ${wish} items` : ""}`}>
+            <HeaderIcon href="/wishlist" label={`${t.header.wishlist}${wish ? `, ${t.header.items(wish)}` : ""}`}>
               <HeartIcon />
               {wish > 0 && <Badge n={wish} light={immersive} />}
             </HeaderIcon>
-            <HeaderIcon href="/cart" label={`Shopping bag${count ? `, ${count} items` : ""}`}>
+            <HeaderIcon href="/cart" label={`${t.header.bag}${count ? `, ${t.header.items(count)}` : ""}`}>
               <BagIcon />
               {count > 0 && <Badge n={count} light={immersive} />}
             </HeaderIcon>
@@ -141,8 +159,8 @@ export function Header() {
             >
               <label className="flex items-center gap-3 border-b border-current/30 pb-2">
                 <SearchIcon />
-                <span className="sr-only">Search</span>
-                <input ref={searchInput} type="search" placeholder="Search roses, glass, brick, birthday…" className="w-full bg-transparent py-2 font-display text-2xl placeholder:opacity-40 focus:outline-none" />
+                <span className="sr-only">{t.header.search}</span>
+                <input ref={searchInput} type="search" placeholder={t.header.searchPlaceholder} className="w-full bg-transparent py-2 font-display text-2xl placeholder:opacity-40 focus:outline-none" />
               </label>
             </motion.form>
           )}
@@ -155,7 +173,7 @@ export function Header() {
             id="mobile-menu"
             role="dialog"
             aria-modal="true"
-            aria-label="Menu"
+            aria-label={t.header.menu}
             className="fixed inset-0 z-[60] flex flex-col bg-forest text-ivory"
             initial={{ clipPath: "inset(0 0 100% 0)" }}
             animate={{ clipPath: "inset(0 0 0% 0)" }}
@@ -163,9 +181,9 @@ export function Header() {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="flex h-[var(--header-h)] items-center justify-between px-5">
-              <span className="eyebrow text-champagne">Menu</span>
-              <button type="button" onClick={() => setOpen(false)} className="eyebrow h-10" aria-label="Close menu">
-                Close
+              <span className="eyebrow text-champagne">{t.header.menu}</span>
+              <button type="button" onClick={() => setOpen(false)} className="eyebrow h-10" aria-label={t.header.closeMenu}>
+                {t.header.close}
               </button>
             </div>
             <nav aria-label="Mobile" className="flex flex-1 flex-col justify-center px-6">
@@ -178,15 +196,17 @@ export function Header() {
                     transition={{ delay: 0.25 + i * 0.06, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <Link href={item.href} className="font-display text-[2.6rem] leading-tight">
-                      {item.label}
+                      {t.nav[item.key]}
                     </Link>
                   </motion.li>
                 ))}
               </ul>
             </nav>
             <div className="flex flex-wrap gap-6 border-t border-ivory/15 px-6 py-6 text-sm">
-              <Link href="/shop">Search</Link>
-              <Link href={user ? "/account" : "/login"}>{user ? "My account" : "Sign in"}</Link>
+              <Link href="/shop">{t.header.search}</Link>
+              <Link href={user ? "/account" : "/login"}>{user ? t.header.account : t.header.signIn}</Link>
+              {isAdmin && <Link href="/admin">{t.header.admin}</Link>}
+              <LocaleSwitcher className="ml-auto" />
               <a href={siteConfig.instagramUrl} target="_blank" rel="noopener noreferrer">
                 Instagram
               </a>

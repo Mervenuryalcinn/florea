@@ -4,25 +4,33 @@ import Link from "next/link";
 import { COLLECTIONS } from "@/lib/catalog/collections";
 import { PRODUCTS, imageFor } from "@/lib/catalog/products";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { getT } from "@/lib/i18n/server";
+import { collectionText } from "@/lib/catalog/i18n";
 
-export const metadata: Metadata = { title: "Collections", description: "FLORÉA collections for every occasion — from Mother’s Day to Winter Elegance." };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.collections.eyebrow, description: t.collections.lead };
+}
 
-export default function CollectionsPage() {
+export default async function CollectionsPage() {
+  const { t, locale } = await getT();
+  const co = t.collections;
   return (
     <>
       <PageIntro
-        eyebrow="Collections"
+        eyebrow={co.eyebrow}
         title={
           <>
-            For every <em className="font-editorial italic text-burgundy">chapter.</em>
+            {co.title1} <em className="font-editorial italic text-burgundy">{co.title2}</em>
           </>
         }
-        lead="Curated for the moments that matter — each collection has its own colour story and a mix of our crafts."
+        lead={co.lead}
       />
       <div className="mx-auto grid max-w-[1600px] gap-4 px-5 pb-32 sm:grid-cols-2 md:px-10 lg:grid-cols-3">
         {COLLECTIONS.map((c, i) => {
           const items = PRODUCTS.filter((p) => p.collections.includes(c.slug)).sort((a, b) => b.popularity - a.popularity);
           const hero = items[0];
+          const ct = collectionText(c.slug, locale)!;
           return (
             <Link
               key={c.slug}
@@ -40,12 +48,12 @@ export default function CollectionsPage() {
                 />
               )}
               <span className="relative flex items-center justify-between">
-                <span className="eyebrow opacity-70">{items.length} pieces</span>
+                <span className="eyebrow opacity-70">{items.length} {t.common.piece(items.length)}</span>
                 <span className="h-3 w-3 rounded-full ring-1 ring-current/20" style={{ background: c.accent }} />
               </span>
               <span className="relative">
-                <span className="block font-display text-[2.2rem] leading-none">{c.name}</span>
-                <span className="mt-2 block font-editorial text-lg italic opacity-80">{c.tagline}</span>
+                <span className="block font-display text-[2.2rem] leading-none">{ct.name}</span>
+                <span className="mt-2 block font-editorial text-lg italic opacity-80">{ct.tagline}</span>
               </span>
             </Link>
           );

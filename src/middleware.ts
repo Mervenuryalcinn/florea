@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
-const PROTECTED = ["/account", "/checkout"];
+const PROTECTED = ["/account", "/checkout", "/admin"];
 
 /** Keeps the Supabase session fresh and guards signed-in pages on the server. */
 export async function middleware(request: NextRequest) {
@@ -31,7 +31,8 @@ export async function middleware(request: NextRequest) {
   }
   if (user && (path === "/login" || path === "/register")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/account";
+    const next = request.nextUrl.searchParams.get("next");
+    url.pathname = next && next.startsWith("/") && !next.startsWith("//") ? next.split("?")[0] : "/account";
     url.search = "";
     return NextResponse.redirect(url);
   }
@@ -39,5 +40,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/account/:path*", "/checkout/:path*", "/login", "/register", "/reset-password", "/auth/:path*", "/api/bouquet-photo"],
+  matcher: ["/account/:path*", "/checkout/:path*", "/admin/:path*", "/login", "/register", "/reset-password", "/auth/:path*", "/api/bouquet-photo", "/api/admin/:path*", "/api/orders/:path*", "/api/payments/iyzico/start"],
 };

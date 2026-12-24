@@ -4,15 +4,19 @@ import { useState } from "react";
 import { z } from "zod";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Field, Notice } from "@/components/auth/AuthShell";
+import { useT } from "@/lib/i18n/client";
 
-const schema = z.object({
-  name: z.string().trim().min(1, "Please enter your name.").max(120),
-  email: z.string().trim().email("Please enter a valid email address."),
-  topic: z.enum(["Order", "Custom commission", "Corporate gifting", "Press", "Other"]),
-  message: z.string().trim().min(10, "Please write at least a few words.").max(4000),
-});
+const TOPICS = ["Order", "Custom commission", "Corporate gifting", "Press", "Other"] as const;
 
 export function ContactForm() {
+  const { t } = useT();
+  const c = t.contact;
+  const schema = z.object({
+    name: z.string().trim().min(1, c.vName).max(120),
+    email: z.string().trim().email(c.vEmail),
+    topic: z.enum(TOPICS),
+    message: z.string().trim().min(10, c.vMessage).max(4000),
+  });
   const [form, setForm] = useState({ name: "", email: "", topic: "Order", message: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -27,34 +31,36 @@ export function ContactForm() {
     setStatus(error ? "error" : "sent");
   }
 
-  if (status === "sent") return <Notice tone="success">Thank you — your message has reached the atelier. We reply within two working days.</Notice>;
+  if (status === "sent") return <Notice tone="success">{c.sent}</Notice>;
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Name" name="name" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
-        <Field label="Email" name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
+        <Field label={c.name} name="name" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
+        <Field label={c.email} name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
       </div>
       <div>
         <label htmlFor="topic" className="eyebrow mb-2 block text-charcoal/60">
-          Topic
+          {c.topic}
         </label>
         <select id="topic" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} className="w-full rounded-[3px] border border-charcoal/20 bg-ivory px-4 py-3.5 focus:border-charcoal focus:outline-none">
-          {["Order", "Custom commission", "Corporate gifting", "Press", "Other"].map((t) => (
-            <option key={t}>{t}</option>
+          {TOPICS.map((k) => (
+            <option key={k} value={k}>
+              {c.topics[k]}
+            </option>
           ))}
         </select>
       </div>
       <div>
         <label htmlFor="message" className="eyebrow mb-2 block text-charcoal/60">
-          Message
+          {c.message}
         </label>
         <textarea id="message" rows={6} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="w-full rounded-[3px] border border-charcoal/20 bg-ivory px-4 py-3 focus:border-charcoal focus:outline-none" />
         {errors.message && <p className="mt-1.5 text-xs text-burgundy">{errors.message}</p>}
       </div>
-      {status === "error" && <Notice tone="error">The message couldn’t be sent. Please try again or email us directly.</Notice>}
+      {status === "error" && <Notice tone="error">{c.error}</Notice>}
       <button type="submit" disabled={status === "sending"} className="btn btn-solid disabled:opacity-50">
-        {status === "sending" ? "Sending…" : "Send message"}
+        {status === "sending" ? c.sending : c.send}
       </button>
     </form>
   );

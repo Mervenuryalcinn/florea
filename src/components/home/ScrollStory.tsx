@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { CHAPTERS } from "./chapters";
+import { chaptersFor } from "./chapters";
+import { useT } from "@/lib/i18n/client";
 import { STATIONS } from "@/lib/three/stations";
 import { SECTION_COUNT, setSectionProgress, story, subscribeActive } from "@/lib/three/story";
 
@@ -31,6 +32,8 @@ export function ScrollStory() {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [running, setRunning] = useState(true);
   const [active, setActive] = useState(0);
+  const { t, locale } = useT();
+  const CHAPTERS = chaptersFor(locale);
 
   // Environment checks (client only).
   useIsoLayoutEffect(() => {
@@ -109,7 +112,7 @@ export function ScrollStory() {
 
       {/* Chapter index */}
       <nav
-        aria-label="Story chapters"
+        aria-label={t.home.chaptersNav}
         className={`fixed bottom-8 right-5 z-20 hidden flex-col items-end gap-2 transition-opacity duration-700 md:flex md:right-10 ${
           running && active > 0 && active < SECTION_COUNT - 1 ? "opacity-100" : "opacity-0"
         } ${dark ? "text-ivory" : "text-charcoal"}`}
@@ -125,7 +128,7 @@ export function ScrollStory() {
               active === i + 1 ? "opacity-100" : "opacity-35 hover:opacity-70"
             }`}
           >
-            {c.eyebrow.replace(" Flowers", "")}
+            {c.eyebrow.replace(" Flowers", "").replace(" Çiçekler", "")}
             <span
               className={`block h-px transition-all duration-700 ${active === i + 1 ? "w-10" : "w-4"} bg-current`}
             />
@@ -150,34 +153,34 @@ export function ScrollStory() {
           <div className="relative mx-auto w-full max-w-[1600px]">
             <div className="max-w-[44rem]">
               <p className="eyebrow rise text-burgundy" style={{ animationDelay: "0.2s" }}>
-                Handmade flowers · Fabric · Knit · Glass · Chocolate
+                {t.home.heroEyebrow}
               </p>
               <h1
                 id="hero-title"
                 className="rise mt-6 font-display text-[clamp(3.1rem,8.4vw,8.6rem)] font-normal leading-[0.9] tracking-[-0.02em]"
                 style={{ animationDelay: "0.35s" }}
               >
-                Some Flowers <br />
-                <em className="font-editorial font-normal italic tracking-normal">Never</em> Fade.
+                {t.home.heroTitle1} <br />
+                <em className="font-editorial font-normal italic tracking-normal">{t.home.heroNever}</em> {t.home.heroTitle2}
               </h1>
               <p
                 className="rise mt-7 max-w-md font-editorial text-[1.45rem] italic leading-snug text-charcoal/75 md:text-[1.65rem]"
                 style={{ animationDelay: "0.55s" }}
               >
-                Discover the art of everlasting beauty.
+                {t.home.heroLead}
               </p>
               <div className="rise mt-10 flex flex-wrap gap-3" style={{ animationDelay: "0.75s" }}>
                 <Link href="/shop" className="btn btn-solid">
-                  Explore Collection <span className="btn-arrow">→</span>
+                  {t.home.explore} <span className="btn-arrow">→</span>
                 </Link>
                 <Link href="/customize" className="btn btn-ghost bg-ivory/40 backdrop-blur-sm">
-                  Create Your Bouquet
+                  {t.home.create}
                 </Link>
               </div>
             </div>
           </div>
           <div className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-3 md:flex">
-            <span className="eyebrow text-charcoal/60">Scroll</span>
+            <span className="eyebrow text-charcoal/60">{t.home.scroll}</span>
             <span className="relative h-12 w-px overflow-hidden bg-charcoal/15">
               <span className="scroll-cue absolute inset-0 bg-charcoal" />
             </span>
@@ -240,7 +243,7 @@ export function ScrollStory() {
                         }}
                       >
                         <p className="eyebrow text-champagne">
-                          Step {k + 1} / {c.steps.length} — {s.title}
+                          {t.home.step} {k + 1} / {c.steps.length} — {s.title}
                         </p>
                         <p className="mt-2 font-editorial text-[1.3rem] italic leading-snug">{s.text}</p>
                       </div>
@@ -272,11 +275,11 @@ export function ScrollStory() {
       >
         <div className="sticky top-0 flex h-dvh flex-col items-center justify-start px-5 pt-[calc(var(--header-h)+4vh)] text-center">
           <div className="story-copy">
-            <p className="eyebrow text-burgundy">The FLORÉA Experience</p>
+            <p className="eyebrow text-burgundy">{t.home.experienceEyebrow}</p>
             <h2 id="experience-title" className="mt-5 font-display text-[clamp(2.5rem,6vw,5.6rem)] leading-[0.95]">
-              Not just flowers.
+              {t.home.experience1}
               <br />
-              <em className="font-editorial italic">Memories made to last.</em>
+              <em className="font-editorial italic">{t.home.experience2}</em>
             </h2>
           </div>
         </div>

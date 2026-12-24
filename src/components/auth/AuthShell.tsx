@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 /** Split-screen layout for sign-in pages: form on one side, a bouquet on the other. */
-export function AuthShell({ title, lead, children }: { title: ReactNode; lead?: ReactNode; children: ReactNode }) {
+export function AuthShell({ title, lead, quote, children }: { title: ReactNode; lead?: ReactNode; quote: string; children: ReactNode }) {
   return (
     <section className="grid min-h-dvh lg:grid-cols-2">
       <div className="flex items-center px-5 pb-16 pt-[calc(var(--header-h)+2.5rem)] md:px-10">
@@ -15,7 +15,7 @@ export function AuthShell({ title, lead, children }: { title: ReactNode; lead?: 
       <div className="relative hidden overflow-hidden bg-[#efe8de] lg:block">
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_45%,rgba(217,166,167,0.35),transparent_70%)]" />
         <Image src="/catalog/everlasting-garden/bouquet.webp" alt="" fill sizes="50vw" priority className="object-contain p-[10%]" />
-        <p className="absolute bottom-10 left-10 right-10 font-editorial text-2xl italic text-charcoal/70">Some flowers never fade.</p>
+        <p className="absolute bottom-10 left-10 right-10 font-editorial text-2xl italic text-charcoal/70">{quote}</p>
       </div>
     </section>
   );

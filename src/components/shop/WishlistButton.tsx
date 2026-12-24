@@ -1,15 +1,17 @@
 "use client";
 
 import { useWishlist, wishlist } from "@/lib/store/wishlist";
+import { useT } from "@/lib/i18n/client";
 
 export function WishlistButton({ slug, className = "", label = false }: { slug: string; className?: string; label?: boolean }) {
   const list = useWishlist();
   const active = list.includes(slug);
+  const { t } = useT();
   return (
     <button
       type="button"
       aria-pressed={active}
-      aria-label={active ? "Remove from wishlist" : "Add to wishlist"}
+      aria-label={active ? t.common.removeFromWishlist : t.common.addToWishlist}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -25,7 +27,7 @@ export function WishlistButton({ slug, className = "", label = false }: { slug: 
           strokeWidth="1.3"
         />
       </svg>
-      {label && <span className="text-xs uppercase tracking-[0.18em]">{active ? "Saved" : "Save"}</span>}
+      {label && <span className="text-xs uppercase tracking-[0.18em]">{active ? t.common.saved : t.common.save}</span>}
     </button>
   );
 }

@@ -2,23 +2,25 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShopView } from "@/components/shop/ShopView";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Shop",
-  description: "Handmade fabric, knitted, glass, chocolate, brick and chenille flowers — as single stems, made-to-order bouquets or ready mixed bouquets.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.nav.shop, description: t.shop.lead };
+}
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  const { t } = await getT();
   return (
     <>
       <PageIntro
-        eyebrow="The atelier shop"
+        eyebrow={t.shop.eyebrow}
         title={
           <>
-            Every flower, <em className="font-editorial italic text-burgundy">every way.</em>
+            {t.shop.title1} <em className="font-editorial italic text-burgundy">{t.shop.title2}</em>
           </>
         }
-        lead="Buy a single stem, choose a bouquet of 5, 9 or 15 of the same flower, pick one of our mixed bouquets — or mix your own and see it in 3D before you order."
+        lead={t.shop.lead}
       />
       <Suspense fallback={<div className="h-[60vh]" />}>
         <ShopView />

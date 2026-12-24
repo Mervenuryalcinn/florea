@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { PRODUCT_BY_SLUG, arrangementSpecs, getStem, specFor } from "@/lib/catalog/products";
 import { RIBBONS, WRAPPINGS, bouquetPrice, shippingFor, type RibbonKey, type WrappingKey } from "@/lib/catalog/pricing";
 import type { FlowerSpec } from "@/lib/catalog/types";
+import { livePrice } from "./live";
 
 export type CustomStem = { slug: string; color: string; count: number };
 
@@ -128,17 +129,24 @@ export const cart = {
 
 export function unitPrice(item: CartItem): number {
   switch (item.type) {
-    case "stem":
-      return getStem(item.slug)?.priceMinor ?? 0;
+    case "stem": {
+      const p = getStem(item.slug);
+      return p ? livePrice(p.slug, p.priceMinor) : 0;
+    }
     case "bouquet": {
       const p = getStem(item.slug);
-      return p ? bouquetPrice(p.priceMinor, item.size) : 0;
+      return p ? bouquetPrice(livePrice(p.slug, p.priceMinor), item.size) : 0;
     }
-    case "arrangement":
-      return PRODUCT_BY_SLUG[item.slug]?.priceMinor ?? 0;
+    case "arrangement": {
+      const p = PRODUCT_BY_SLUG[item.slug];
+      return p ? livePrice(p.slug, p.priceMinor) : 0;
+    }
     case "custom":
       return (
-        item.stems.reduce((sum, s) => sum + (getStem(s.slug)?.priceMinor ?? 0) * s.count, 0) +
+        item.stems.reduce((sum, s) => {
+          const p = getStem(s.slug);
+          return sum + (p ? livePrice(p.slug, p.priceMinor) : 0) * s.count;
+        }, 0) +
         (WRAPPINGS.find((w) => w.key === item.wrapping)?.priceMinor ?? 0)
       );
   }

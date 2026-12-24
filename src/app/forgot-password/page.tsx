@@ -5,8 +5,11 @@ import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { authMessage } from "@/lib/auth-errors";
 import { AuthShell, Field, Notice } from "@/components/auth/AuthShell";
+import { useT } from "@/lib/i18n/client";
 
 export default function ForgotPasswordPage() {
+  const { t } = useT();
+  const au = t.auth;
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -20,29 +23,29 @@ export default function ForgotPasswordPage() {
       redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
     });
     setBusy(false);
-    if (error) return setError(authMessage(error.message));
+    if (error) return setError(authMessage(error.message, au.errors));
     setDone(true);
   }
 
   return (
-    <AuthShell title={<>Reset your <em className="font-editorial italic text-burgundy">password.</em></>} lead="Enter your email and we’ll send you a link to choose a new password.">
+    <AuthShell title={<>{au.reset1} <em className="font-editorial italic text-burgundy">{au.reset2}</em></>} lead={au.resetLead} quote={au.sideQuote}>
       {done ? (
         <div className="space-y-6">
-          <Notice tone="success">If an account exists for {email}, a reset link is on its way. It expires after one hour.</Notice>
+          <Notice tone="success">{au.resetSent(email)}</Notice>
           <Link href="/login" className="btn btn-ghost">
-            Back to sign in
+            {au.backToSignIn}
           </Link>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-5">
-          <Field label="Email" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label={au.email} name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           {error && <Notice tone="error">{error}</Notice>}
           <button type="submit" disabled={busy} className="btn btn-solid w-full justify-center py-4 disabled:opacity-50">
-            {busy ? "Sending…" : "Send reset link"}
+            {busy ? au.sending : au.sendLink}
           </button>
           <p className="text-sm">
             <Link href="/login" className="link-line text-charcoal/70">
-              Back to sign in
+              {au.backToSignIn}
             </Link>
           </p>
         </form>

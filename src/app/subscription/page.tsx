@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { getT } from "@/lib/i18n/server";
 import { SubscriptionForm } from "./SubscriptionForm";
 
-export const metadata: Metadata = { title: "Subscription", description: "Handmade flowers delivered weekly, fortnightly, monthly or seasonally." };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.subscription.eyebrow, description: t.subscription.lead };
+}
 
-export default function SubscriptionPage() {
+export default async function SubscriptionPage() {
+  const { t } = await getT();
+  const s = t.subscription;
   return (
     <>
       <PageIntro
-        eyebrow="Flower subscription"
+        eyebrow={s.eyebrow}
         title={
           <>
-            A new bloom, <em className="font-editorial italic text-burgundy">on your schedule.</em>
+            {s.title1} <em className="font-editorial italic text-burgundy">{s.title2}</em>
           </>
         }
-        lead="Choose how often, which material and how many stems — our artisans compose something new for every delivery."
+        lead={s.lead}
       />
       <div className="mx-auto grid max-w-[1600px] gap-12 px-5 pb-32 md:px-10 lg:grid-cols-2">
         <div className="relative hidden aspect-[4/5] overflow-hidden rounded-[3px] bg-[#efe8de] lg:block">

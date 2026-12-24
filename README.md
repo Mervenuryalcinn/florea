@@ -18,13 +18,22 @@ A premium, 3D-driven e-commerce website for handmade flowers in six crafts: **fa
 | **AI bouquet photo** | Optional: with `OPENAI_API_KEY` set, signed-in customers can create an AI photo impression (3 per day, server-side prompt) |
 | **Bouquet studio** | Mix any flowers and colours, choose wrapping and ribbon, live 3D preview, save design / share link, add to bag |
 | **Accounts** | Sign up, sign in, **Google sign-in**, email confirmation, password reset, profile, order history, order details |
-| **Checkout** | Address, occasion card, note; order saved in the database with **server-side price calculation** |
+| **Checkout** | Address, occasion card, note, **discount code**, **loyalty points**; order saved in the database with **server-side price calculation** |
+| **Online payment** | **iyzico Checkout Form** (hosted page — card data never touches the site); callback verified with iyzico, amount checked, order marked paid in the database |
+| **Order emails** | Resend: *order received*, *paid*, *shipped* (with tracking), *delivered*, *cancelled* — in the customer’s language |
+| **Shipping tracking** | Admin adds carrier, tracking number and optional link; the customer sees them on the order page with a progress bar |
+| **Coupons & rewards** | `WELCOME10` (10% off first order) and `FREESHIP` demo codes; 1 point per ₺1 paid, 100 points = ₺5, Silver/Gold/Platinum levels, **+200 points on your birthday** |
+| **Verified reviews** | Only customers with a paid order of that product can review; reviews are moderated and show a **Verified buyer** badge and average rating |
+| **Gift calendar** | Customers save important dates; a daily job emails a reminder 1/3/7/14 days before |
+| **Admin panel** (`/admin`) | Overview, orders (filter/search, status, carrier & tracking, emails), product price / stock / on-sale, coupons, review moderation, inbox (contact, subscriptions, newsletter) |
+| **Turkish / English** | TR/EN switch in the header (cookie), translated UI, catalogue, emails and content pages |
 | **Wishlist** | Works for guests (on device) and syncs to the account after sign-in |
 | **Pages** | Collections + 9 collection pages, Our Story, Artisans, Sustainability, Subscription (request form), FAQ, Contact (form), Privacy (KVKK), Terms |
 | **SEO** | Metadata, Open Graph, sitemap with all products, robots.txt, structured data |
 
 ### Honest limits
-- **Online payment is not connected yet.** Orders are saved as *Awaiting payment*; no card data is ever collected. An iyzico / PayTR integration is the next step.
+- **Payment, email and the AI photo need your own keys.** Without iyzico keys, orders are saved as *Awaiting payment* (nothing is charged); without Resend, emails are skipped and logged. iyzico runs in **sandbox (test) mode** until you switch `IYZICO_BASE_URL` to live.
+- Stock is not automatically restored when an order is cancelled — adjust it in the admin panel.
 - **3D flowers are procedural** (generated in code). Product images in `public/catalog` are rendered from the same models, not photographs.
 - **Products, artisans and prices are demo data.**
 - Brick Flowers are described as built from plastic building bricks; the LEGO® name and logo are not used.
@@ -46,8 +55,11 @@ src/
     catalog/              products, materials, collections, pricing, artisans
     store/                cart, wishlist, auth hooks (client)
     supabase/             browser/server clients and config
-  middleware.ts           session refresh + protected routes (/account, /checkout)
-supabase/migrations/      database schema, product prices, place_order function
+    i18n/                 TR/EN dictionaries, server getT() and client useT()
+    server/               iyzico and email helpers (server-only)
+  app/admin/              admin panel (guarded in the layout and in the database)
+  middleware.ts           session refresh + protected routes (/account, /checkout, /admin)
+supabase/migrations/      schema, prices, checkout/coupon/loyalty/review/reminder functions
 scripts/                  catalogue image rendering and price SQL generation
 ```
 
@@ -55,6 +67,9 @@ scripts/                  catalogue image rendering and price SQL generation
 - Every table uses **Row Level Security**: customers can only read their own profile, orders and wishlist.
 - Orders can only be created through the `place_order` database function. It reads prices from `public.products` — the browser sends *what* to buy, never *what it costs*.
 - The publishable Supabase key is safe to expose; there is no service-role key in the app.
+- **Admin rights** come from `profiles.role = 'admin'`, which customers cannot change (column-level grants). Every admin action is re-checked in the database with `is_admin()`.
+- **Payments** are confirmed only by the server callback, after re-fetching the result from iyzico, matching the order id and amount. The confirming function needs a secret whose SHA-256 hash is stored in a private schema.
+- Coupons, points and discounts are all calculated inside `place_order`; the browser only sends the code and the number of points.
 - The AI route validates input with Zod, builds the prompt on the server, requires sign-in and limits usage.
 
 ---
@@ -93,8 +108,25 @@ Until Google is enabled, the "Continue with Google" button shows a friendly mess
 ## Deploying (Vercel)
 
 1. Push to GitHub — Vercel deploys automatically.
-2. Optional env vars in Vercel → Settings → Environment Variables: `NEXT_PUBLIC_SITE_URL`, `OPENAI_API_KEY`.
-3. Custom domain: Settings → Domains, then add the domain to Supabase's Site URL / Redirect URLs as well.
+2. Environment variables (Vercel → Settings → Environment Variables) — see `.env.example`:
+
+| Variable | Needed for |
+|---|---|
+| `PAYMENT_CONFIRM_SECRET`, `CRON_SECRET` | Payment confirmation and the daily reminder job. Use the values you were given — their hashes are already in the database. To rotate one, generate a new random value and update its hash: `update private.app_secrets set hash = encode(extensions.digest('NEW_VALUE','sha256'),'hex') where name = 'payment_confirm';` (or `'cron'`) |
+| `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` | Online payment (sandbox keys from sandbox-merchant.iyzipay.com) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Order and reminder emails (verify your domain in Resend) |
+| `OPENAI_API_KEY` | Optional AI bouquet photo |
+
+3. **Make yourself admin** (Supabase → SQL editor), after signing up on the site:
+   ```sql
+   update public.profiles set role = 'admin'
+   where id = (select id from auth.users where email = 'you@example.com');
+   ```
+   Then open `/admin` (or *My account → Open admin panel*).
+4. The daily reminder job is defined in `vercel.json` (06:00 UTC = 09:00 Istanbul). Vercel sends `CRON_SECRET` automatically.
+5. Custom domain: Settings → Domains, then add the domain to Supabase's Site URL / Redirect URLs as well.
+
+**Testing payments (sandbox):** iyzico test card `5528 7900 0000 0008`, any future expiry date, CVC `123`. Check iyzico’s docs for more test cards.
 
 > Vercel's free Hobby plan is for non-commercial use. Move to Pro (or another host) once real sales begin.
 
@@ -102,8 +134,7 @@ Until Google is enabled, the "Continue with Google" button shows a friendly mess
 
 ## Roadmap
 
-- iyzico / PayTR payment with webhook verification
-- Admin dashboard (orders, products, stock)
 - AR "See it in your space" with real GLB models
-- Loyalty points and coupons
-- Turkish language version
+- Automatic stock restore on cancellation and refunds from the admin panel
+- Carrier API integration for automatic tracking updates
+- Real product photography alongside the 3D renders

@@ -1,13 +1,22 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { getT } from "@/lib/i18n/server";
 import { RegisterForm } from "./RegisterForm";
 
-export const metadata: Metadata = { title: "Create account", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.auth.create, robots: { index: false } };
+}
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  const { t } = await getT();
   return (
-    <AuthShell title={<>Join <em className="font-editorial italic text-burgundy">FLORÉA.</em></>} lead="Save your favourite flowers, track orders and check out in seconds.">
+    <AuthShell
+      title={<>{t.auth.join1} <em className="font-editorial italic text-burgundy">{t.auth.join2}</em></>}
+      lead={t.auth.joinLead}
+      quote={t.auth.sideQuote}
+    >
       <Suspense>
         <RegisterForm />
       </Suspense>

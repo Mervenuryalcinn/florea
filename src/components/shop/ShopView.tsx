@@ -8,6 +8,9 @@ import { COLLECTIONS, COLLECTION_BY_SLUG } from "@/lib/catalog/collections";
 import { PRODUCTS, productColorFamilies, productMaterials } from "@/lib/catalog/products";
 import type { ColorFamily, MaterialId } from "@/lib/catalog/types";
 import { ProductCard } from "./ProductCard";
+import { useT } from "@/lib/i18n/client";
+import { collectionText, materialText, productText } from "@/lib/catalog/i18n";
+import { useLiveCatalog } from "@/lib/store/live";
 
 export const COLOR_FAMILIES: { key: ColorFamily; name: string; swatch: string }[] = [
   { key: "white", name: "White & ivory", swatch: "#f3ede2" },
@@ -51,6 +54,8 @@ export function ShopView() {
   const router = useRouter();
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
+  const { t, locale } = useT();
+  const live = useLiveCatalog();
 
   const list = (k: Key) => params.getAll(k);
   const q = params.get("q") ?? "";
@@ -79,6 +84,7 @@ export function ShopView() {
     const needle = q.trim().toLowerCase();
 
     const out = PRODUCTS.filter((p) => {
+      if (live.rows[p.slug] && !live.rows[p.slug].active) return false;
       const mats = productMaterials(p);
       if (materials.length && !mats.some((m) => materials.includes(m))) return false;
       if (collections.length && !p.collections.some((c) => collections.includes(c))) return false;
@@ -86,7 +92,15 @@ export function ShopView() {
       if (formats.length && !formats.includes(p.kind)) return false;
       if (prices.length && !prices.some((r) => p.priceMinor >= r.min && p.priceMinor < r.max)) return false;
       if (needle) {
-        const hay = [p.name, p.tagline, p.description, ...mats.map((m) => MATERIAL_BY_ID[m].name), ...p.collections.map((c) => COLLECTION_BY_SLUG[c]?.name ?? "")]
+        const tx = productText(p, locale);
+        const hay = [
+          p.name,
+          tx.name,
+          tx.tagline,
+          tx.description,
+          ...mats.flatMap((m) => [MATERIAL_BY_ID[m].name, materialText(m, locale).name]),
+          ...p.collections.flatMap((c) => [COLLECTION_BY_SLUG[c]?.name ?? "", collectionText(c, locale)?.name ?? ""]),
+        ]
           .join(" ")
           .toLowerCase();
         if (!needle.split(/\s+/).every((w) => hay.includes(w))) return false;
@@ -101,34 +115,34 @@ export function ShopView() {
     else if (sort === "popular") sorted.sort((a, b) => b.popularity - a.popularity);
     else sorted.sort((a, b) => (b.kind === "arrangement" ? 6 : 0) + b.popularity - ((a.kind === "arrangement" ? 6 : 0) + a.popularity));
     return sorted;
-  }, [params, q, sort]);
+  }, [params, q, sort, live, locale]);
 
   const chips: { k: Key; v: string; label: string }[] = [
-    ...list("material").map((v) => ({ k: "material" as Key, v, label: MATERIAL_BY_ID[v as MaterialId]?.short ?? v })),
-    ...list("collection").map((v) => ({ k: "collection" as Key, v, label: COLLECTION_BY_SLUG[v]?.name ?? v })),
-    ...list("color").map((v) => ({ k: "color" as Key, v, label: COLOR_FAMILIES.find((c) => c.key === v)?.name ?? v })),
-    ...list("format").map((v) => ({ k: "format" as Key, v, label: v === "stem" ? "Single stems" : "Ready bouquets" })),
-    ...list("price").map((v) => ({ k: "price" as Key, v, label: PRICES.find((p) => p.key === v)?.name ?? v })),
+    ...list("material").map((v) => ({ k: "material" as Key, v, label: MATERIAL_BY_ID[v as MaterialId] ? materialText(v as MaterialId, locale).short : v })),
+    ...list("collection").map((v) => ({ k: "collection" as Key, v, label: collectionText(v, locale)?.name ?? v })),
+    ...list("color").map((v) => ({ k: "color" as Key, v, label: t.shop.colors[v as ColorFamily] ?? v })),
+    ...list("format").map((v) => ({ k: "format" as Key, v, label: v === "stem" ? t.shop.chipStem : t.shop.chipArrangement })),
+    ...list("price").map((v) => ({ k: "price" as Key, v, label: t.shop.prices[v as keyof typeof t.shop.prices] ?? v })),
   ];
 
   const filters = (
     <div className="space-y-9">
-      <FilterGroup title="Material">
+      <FilterGroup title={t.shop.material}>
         {MATERIALS.map((m) => (
           <Check key={m.id} checked={list("material").includes(m.id)} onChange={() => toggle("material", m.id)}>
             <span className="h-3.5 w-3.5 rounded-full" style={{ background: m.swatch }} />
-            {m.name}
+            {materialText(m.id, locale).name}
           </Check>
         ))}
       </FilterGroup>
-      <FilterGroup title="How to buy">
+      <FilterGroup title={t.shop.howToBuy}>
         {FORMATS.map((f) => (
           <Check key={f.key} checked={list("format").includes(f.key)} onChange={() => toggle("format", f.key)}>
-            {f.name}
+            {f.key === "stem" ? t.shop.formatStem : t.shop.formatArrangement}
           </Check>
         ))}
       </FilterGroup>
-      <FilterGroup title="Colour">
+      <FilterGroup title={t.shop.colour}>
         <div className="flex flex-wrap gap-2">
           {COLOR_FAMILIES.map((c) => {
             const on = list("color").includes(c.key);
@@ -136,8 +150,8 @@ export function ShopView() {
               <button
                 key={c.key}
                 type="button"
-                title={c.name}
-                aria-label={c.name}
+                title={t.shop.colors[c.key]}
+                aria-label={t.shop.colors[c.key]}
                 aria-pressed={on}
                 onClick={() => toggle("color", c.key)}
                 className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-ivory transition ${on ? "ring-2 ring-charcoal" : "ring-1 ring-charcoal/15 hover:ring-charcoal/50"}`}
@@ -147,17 +161,17 @@ export function ShopView() {
           })}
         </div>
       </FilterGroup>
-      <FilterGroup title="Collection">
+      <FilterGroup title={t.shop.collection}>
         {COLLECTIONS.map((c) => (
           <Check key={c.slug} checked={list("collection").includes(c.slug)} onChange={() => toggle("collection", c.slug)}>
-            {c.name}
+            {collectionText(c.slug, locale)?.name}
           </Check>
         ))}
       </FilterGroup>
-      <FilterGroup title="Price">
+      <FilterGroup title={t.shop.price}>
         {PRICES.map((p) => (
           <Check key={p.key} checked={list("price").includes(p.key)} onChange={() => toggle("price", p.key)}>
-            {p.name}
+            {t.shop.prices[p.key as keyof typeof t.shop.prices]}
           </Check>
         ))}
       </FilterGroup>
@@ -169,7 +183,7 @@ export function ShopView() {
       {/* toolbar */}
       <div className="flex flex-wrap items-center gap-3 border-y border-charcoal/10 py-4">
         <label className="relative flex min-w-[200px] flex-1 items-center md:max-w-sm">
-          <span className="sr-only">Search the shop</span>
+          <span className="sr-only">{t.shop.searchLabel}</span>
           <svg className="absolute left-3 h-4 w-4 text-charcoal/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
             <circle cx="10.5" cy="10.5" r="6.5" />
             <path d="m20 20-4.6-4.6" />
@@ -177,7 +191,7 @@ export function ShopView() {
           <input
             type="search"
             defaultValue={q}
-            placeholder="Search flowers, materials, occasions…"
+            placeholder={t.shop.searchPlaceholder}
             onChange={(e) => {
               const v = e.target.value;
               update((p) => (v ? p.set("q", v) : p.delete("q")));
@@ -186,14 +200,14 @@ export function ShopView() {
           />
         </label>
         <button type="button" onClick={() => setDrawer(true)} className="btn btn-ghost px-5 py-2.5 lg:hidden">
-          Filters {chips.length > 0 && `(${chips.length})`}
+          {t.shop.filters} {chips.length > 0 && `(${chips.length})`}
         </button>
         <div className="ml-auto flex items-center gap-3">
           <span className="hidden text-sm text-charcoal/55 sm:inline">
-            {results.length} {results.length === 1 ? "piece" : "pieces"}
+            {results.length} {t.common.piece(results.length)}
           </span>
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-charcoal/55">Sort</span>
+            <span className="text-charcoal/55">{t.shop.sort}</span>
             <select
               value={sort}
               onChange={(e) => update((p) => (e.target.value === "featured" ? p.delete("sort") : p.set("sort", e.target.value)))}
@@ -201,7 +215,7 @@ export function ShopView() {
             >
               {SORTS.map((s) => (
                 <option key={s.key} value={s.key}>
-                  {s.name}
+                  {t.shop.sorts[s.key as keyof typeof t.shop.sorts]}
                 </option>
               ))}
             </select>
@@ -219,11 +233,11 @@ export function ShopView() {
               className="inline-flex items-center gap-2 rounded-full bg-cream px-3.5 py-1.5 text-xs hover:bg-[#e8ddd0]"
             >
               {c.label} <span aria-hidden>×</span>
-              <span className="sr-only">remove filter</span>
+              <span className="sr-only">{t.shop.removeFilter}</span>
             </button>
           ))}
           <button type="button" onClick={() => router.replace(pathname, { scroll: false })} className="link-line ml-2 text-xs uppercase tracking-[0.16em]">
-            Clear all
+            {t.common.clearAll}
           </button>
         </div>
       )}
@@ -236,10 +250,10 @@ export function ShopView() {
         <div>
           {results.length === 0 ? (
             <div className="flex flex-col items-start gap-5 rounded-[3px] bg-cream px-8 py-16">
-              <p className="font-display text-3xl">Nothing blooms here — yet.</p>
-              <p className="max-w-md text-sm text-charcoal/65">No pieces match these filters. Try removing a filter or searching for something else.</p>
+              <p className="font-display text-3xl">{t.shop.emptyTitle}</p>
+              <p className="max-w-md text-sm text-charcoal/65">{t.shop.emptyText}</p>
               <button type="button" onClick={() => router.replace(pathname, { scroll: false })} className="btn btn-solid">
-                Clear filters
+                {t.shop.clearFilters}
               </button>
             </div>
           ) : (
@@ -257,11 +271,11 @@ export function ShopView() {
       <AnimatePresence>
         {drawer && (
           <motion.div className="fixed inset-0 z-[70] lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button type="button" aria-label="Close filters" className="absolute inset-0 bg-charcoal/40" onClick={() => setDrawer(false)} />
+            <button type="button" aria-label={t.shop.closeFilters} className="absolute inset-0 bg-charcoal/40" onClick={() => setDrawer(false)} />
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label="Filters"
+              aria-label={t.shop.filters}
               className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col bg-ivory"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
@@ -269,15 +283,15 @@ export function ShopView() {
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="flex items-center justify-between border-b border-charcoal/10 px-6 py-5">
-                <span className="eyebrow">Filters</span>
+                <span className="eyebrow">{t.shop.filters}</span>
                 <button type="button" onClick={() => setDrawer(false)} className="eyebrow">
-                  Close
+                  {t.header.close}
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto px-6 py-6">{filters}</div>
               <div className="border-t border-charcoal/10 p-5">
                 <button type="button" onClick={() => setDrawer(false)} className="btn btn-solid w-full justify-center">
-                  Show {results.length} pieces
+                  {t.shop.show(results.length)}
                 </button>
               </div>
             </motion.div>

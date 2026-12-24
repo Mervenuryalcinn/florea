@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { FlowerSpec } from "@/lib/catalog/types";
+import { useT } from "@/lib/i18n/client";
 
 type Status = { configured: boolean; remaining?: number };
 
@@ -11,6 +12,8 @@ type Status = { configured: boolean; remaining?: number };
  * image-generation key on the server; otherwise it says so plainly.
  */
 export function AiBouquetPhoto({ specs, signedIn, wrapping }: { specs: FlowerSpec[]; signedIn: boolean; wrapping: string }) {
+  const { t } = useT();
+  const a = t.ai;
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [image, setImage] = useState<string | null>(null);
@@ -36,11 +39,11 @@ export function AiBouquetPhoto({ specs, signedIn, wrapping }: { specs: FlowerSpe
         }),
       });
       const data = (await res.json()) as { image?: string; error?: string; remaining?: number };
-      if (!res.ok || !data.image) throw new Error(data.error ?? "The photo couldn’t be created.");
+      if (!res.ok || !data.image) throw new Error(a.failed);
       setImage(data.image);
       setStatus((s) => (s ? { ...s, remaining: data.remaining } : s));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The photo couldn’t be created.");
+      setError(e instanceof Error ? e.message : a.failed);
     } finally {
       setBusy(false);
     }
@@ -52,23 +55,19 @@ export function AiBouquetPhoto({ specs, signedIn, wrapping }: { specs: FlowerSpe
     <div className="mt-3 rounded-[3px] border border-charcoal/10 px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium">AI photo of your bouquet</p>
+          <p className="text-sm font-medium">{a.title}</p>
           <p className="text-xs text-charcoal/55">
-            {!status.configured
-              ? "Not enabled on this store yet — the 3D preview above shows your exact selection."
-              : !signedIn
-                ? "Sign in to create a realistic AI photo (3 per day)."
-                : `An AI-generated impression based on your bag${status.remaining !== undefined ? ` · ${status.remaining} left today` : ""}.`}
+            {!status.configured ? a.off : !signedIn ? a.signIn : a.on(status.remaining)}
           </p>
         </div>
         {status.configured &&
           (signedIn ? (
             <button type="button" onClick={generate} disabled={busy || status.remaining === 0} className="btn btn-ghost px-5 py-2.5 disabled:opacity-40">
-              {busy ? "Creating…" : image ? "Create another" : "Create AI photo"}
+              {busy ? a.creating : image ? a.another : a.create}
             </button>
           ) : (
             <Link href="/login?next=/cart" className="btn btn-ghost px-5 py-2.5">
-              Sign in
+              {a.signInBtn}
             </Link>
           ))}
       </div>
@@ -76,9 +75,9 @@ export function AiBouquetPhoto({ specs, signedIn, wrapping }: { specs: FlowerSpe
       {image && (
         <figure className="mt-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="AI-generated impression of your bouquet" className="w-full rounded-[3px]" />
+          <img src={image} alt={a.alt} className="w-full rounded-[3px]" />
           <figcaption className="mt-2 text-xs text-charcoal/55">
-            AI-generated impression — colours and details can differ from the handmade piece. The 3D preview is the accurate one.
+            {a.caption}
           </figcaption>
         </figure>
       )}

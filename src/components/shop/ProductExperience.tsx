@@ -2,14 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MATERIAL_BY_ID } from "@/lib/catalog/materials";
 import { BOUQUET_SIZES, RIBBONS, WRAPPINGS, bouquetPrice, formatPrice, FREE_SHIPPING_FROM_MINOR } from "@/lib/catalog/pricing";
 import { arrangementSpecs, bouquetImageFor, colorOf, getStem, imageFor, productMaterials, specFor } from "@/lib/catalog/products";
 import type { Product } from "@/lib/catalog/types";
 import { cart } from "@/lib/store/cart";
 import { Viewer3D } from "./Viewer3D";
+import { useT } from "@/lib/i18n/client";
+import { colorName, materialText, productName, productText } from "@/lib/catalog/i18n";
+import { useLiveCatalog } from "@/lib/store/live";
+import { Stars } from "./Reviews";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { WishlistButton } from "./WishlistButton";
 
 type Format = "stem" | 5 | 9 | 15;
@@ -22,8 +26,27 @@ export function ProductExperience({ product }: { product: Product }) {
   const [qty, setQty] = useState(1);
   const [view, setView] = useState<View>(isStem ? "photo" : "bouquet");
   const [added, setAdded] = useState(false);
+  const { t, locale } = useT();
+  const pt = t.product;
+  const text = productText(product, locale);
+  const live = useLiveCatalog().rows[product.slug];
+  const base = live?.price ?? product.priceMinor;
+  const stock = live?.stock ?? null;
+  const [rating, setRating] = useState<{ average: number; count: number } | null>(null);
 
-  const unit = isStem ? (format === "stem" ? product.priceMinor : bouquetPrice(product.priceMinor, format)) : product.priceMinor;
+  useEffect(() => {
+    supabaseBrowser()
+      .rpc("review_stats")
+      .then(({ data }) => {
+        const row = (data as { product_slug: string; average: number; count: number }[] | null)?.find((r) => r.product_slug === product.slug);
+        if (row) setRating({ average: Number(row.average), count: row.count });
+      });
+  }, [product.slug]);
+
+  const unit = isStem ? (format === "stem" ? base : bouquetPrice(base, format)) : base;
+  const needed = (format === "stem" || !isStem ? 1 : format) * qty;
+  const soldOut = stock === 0;
+  const tooMany = stock !== null && stock > 0 && needed > stock;
   const materials = productMaterials(product);
   const edible = materials.includes("chocolate");
 
@@ -71,15 +94,15 @@ export function ProductExperience({ product }: { product: Product }) {
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.45 }}
                 >
-                  <Image src={mainImage} alt={product.name} fill priority sizes="(min-width:1024px) 55vw, 100vw" className="object-contain p-[5%]" />
+                  <Image src={mainImage} alt={text.name} fill priority sizes="(min-width:1024px) 55vw, 100vw" className="object-contain p-[5%]" />
                 </motion.div>
               </AnimatePresence>
             </>
           )}
         </div>
-        <div className="mt-3 flex gap-2" role="tablist" aria-label="Product views">
-          {isStem && <ViewTab active={view === "photo"} onClick={() => setView("photo")} label="Single stem" image={imageFor(product, color)} />}
-          <ViewTab active={view === "bouquet"} onClick={() => setView("bouquet")} label="As a bouquet" image={bouquetImageFor(product)} />
+        <div className="mt-3 flex gap-2" role="tablist" aria-label={pt.views}>
+          {isStem && <ViewTab active={view === "photo"} onClick={() => setView("photo")} label={pt.singleStemTab} image={imageFor(product, color)} />}
+          <ViewTab active={view === "bouquet"} onClick={() => setView("bouquet")} label={pt.bouquetTab} image={bouquetImageFor(product)} />
           <button
             type="button"
             role="tab"
@@ -90,7 +113,7 @@ export function ProductExperience({ product }: { product: Product }) {
             }`}
           >
             <span className="font-display text-lg normal-case tracking-normal">3D</span>
-            Rotate
+            {pt.rotate}
           </button>
         </div>
       </div>
@@ -98,28 +121,33 @@ export function ProductExperience({ product }: { product: Product }) {
       {/* ───────── details & purchase ───────── */}
       <div>
         <p className="eyebrow text-burgundy">
-          {isStem ? MATERIAL_BY_ID[product.material].name : `Mixed bouquet · ${materials.map((m) => MATERIAL_BY_ID[m].short).join(" + ")}`}
+          {isStem ? materialText(product.material, locale).name : `${pt.mixedBouquet} · ${materials.map((m) => materialText(m, locale).short).join(" + ")}`}
         </p>
-        <h1 className="mt-4 font-display text-[clamp(2.4rem,4.4vw,4rem)] leading-[0.98]">{product.name}</h1>
-        <p className="mt-3 font-editorial text-[1.45rem] italic leading-snug text-charcoal/70">{product.tagline}</p>
+        <h1 className="mt-4 font-display text-[clamp(2.4rem,4.4vw,4rem)] leading-[0.98]">{text.name}</h1>
+        <p className="mt-3 font-editorial text-[1.45rem] italic leading-snug text-charcoal/70">{text.tagline}</p>
+        {rating && (
+          <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm text-charcoal/65">
+            <Stars value={rating.average} /> {rating.average.toFixed(1)} · {t.reviews.basedOn(rating.count)}
+          </a>
+        )}
 
         <p className="mt-7 flex items-baseline gap-3">
           <span className="font-display text-3xl">{formatPrice(unit * qty)}</span>
-          {qty > 1 && <span className="text-sm text-charcoal/55">{formatPrice(unit)} each</span>}
+          {qty > 1 && <span className="text-sm text-charcoal/55">{formatPrice(unit)} {pt.each}</span>}
         </p>
 
         {isStem && (
           <div className="mt-8">
             <p className="eyebrow mb-3 text-charcoal/60">
-              Colour — <span className="text-charcoal">{colorOf(product, color).name}</span>
+              {pt.colour} — <span className="text-charcoal">{colorName(colorOf(product, color), locale)}</span>
             </p>
             <div className="flex flex-wrap gap-2.5">
               {product.colors.map((c) => (
                 <button
                   key={c.key}
                   type="button"
-                  title={c.name}
-                  aria-label={c.name}
+                  title={colorName(c, locale)}
+                  aria-label={colorName(c, locale)}
                   aria-pressed={color === c.key}
                   onClick={() => {
                     setColor(c.key);
@@ -135,9 +163,9 @@ export function ProductExperience({ product }: { product: Product }) {
 
         {isStem && (
           <fieldset className="mt-8">
-            <legend className="eyebrow mb-3 text-charcoal/60">How would you like it?</legend>
+            <legend className="eyebrow mb-3 text-charcoal/60">{pt.howLike}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <FormatOption active={format === "stem"} onClick={() => { setFormat("stem"); if (view === "bouquet") setView("photo"); }} title="Single stem" price={formatPrice(product.priceMinor)} />
+              <FormatOption active={format === "stem"} onClick={() => { setFormat("stem"); if (view === "bouquet") setView("photo"); }} title={pt.singleStem} price={formatPrice(base)} />
               {BOUQUET_SIZES.map((s) => (
                 <FormatOption
                   key={s}
@@ -146,21 +174,21 @@ export function ProductExperience({ product }: { product: Product }) {
                     setFormat(s);
                     if (view === "photo") setView("bouquet");
                   }}
-                  title={`Bouquet of ${s}`}
-                  price={formatPrice(bouquetPrice(product.priceMinor, s))}
+                  title={pt.bouquetOf(s)}
+                  price={formatPrice(bouquetPrice(base, s))}
                 />
               ))}
             </div>
             <p className="mt-3 text-xs leading-relaxed text-charcoal/55">
-              Bouquets are hand-tied and wrapped, with 8% off the stem price. Want to mix different flowers?{" "}
-              <Link href="/customize" className="link-line text-charcoal">Open the bouquet studio</Link> or add single stems and we’ll tie them together for you in the bag.
+              {pt.bouquetNote1}{" "}
+              <Link href="/customize" className="link-line text-charcoal">{pt.bouquetNote2}</Link> {pt.bouquetNote3}
             </p>
           </fieldset>
         )}
 
         {!isStem && (
           <div className="mt-8 rounded-[3px] bg-cream p-5">
-            <p className="eyebrow mb-3 text-charcoal/60">In this bouquet</p>
+            <p className="eyebrow mb-3 text-charcoal/60">{pt.inThis}</p>
             <ul className="space-y-2 text-sm">
               {product.stems.map((s, i) => {
                 const stem = getStem(s.product);
@@ -169,33 +197,36 @@ export function ProductExperience({ product }: { product: Product }) {
                   <li key={i} className="flex items-center justify-between gap-3">
                     <Link href={`/shop/${stem.slug}`} className="link-line flex items-center gap-2.5">
                       <span className="h-3 w-3 rounded-full" style={{ background: colorOf(stem, s.color).hex }} />
-                      {s.count} × {stem.name}
+                      {s.count} × {productName(stem.slug, stem.name, locale)}
                     </Link>
-                    <span className="text-charcoal/50">{colorOf(stem, s.color).name}</span>
+                    <span className="text-charcoal/50">{colorName(colorOf(stem, s.color), locale)}</span>
                   </li>
                 );
               })}
             </ul>
             <p className="mt-4 text-xs text-charcoal/55">
-              Wrapped in {WRAPPINGS.find((w) => w.key === product.wrapping)?.name.toLowerCase()} with a {RIBBONS.find((r) => r.key === product.ribbon)?.name.toLowerCase()} ribbon.
+              {pt.wrappedIn(
+                t.wrapping[product.wrapping as keyof typeof t.wrapping].toLocaleLowerCase(locale),
+                t.ribbon[product.ribbon as keyof typeof t.ribbon].toLocaleLowerCase(locale),
+              )}
             </p>
           </div>
         )}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <div className="flex items-center rounded-full border border-charcoal/20">
-            <button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-12 w-11 text-lg">
+            <button type="button" aria-label={t.common.decrease} onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-12 w-11 text-lg">
               −
             </button>
             <span className="w-8 text-center tabular-nums" aria-live="polite">
               {qty}
             </span>
-            <button type="button" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(20, q + 1))} className="h-12 w-11 text-lg">
+            <button type="button" aria-label={t.common.increase} onClick={() => setQty((q) => Math.min(20, q + 1))} className="h-12 w-11 text-lg">
               +
             </button>
           </div>
-          <button type="button" onClick={add} className="btn btn-solid flex-1 justify-center py-4">
-            {added ? "Added to your bag ✓" : "Add to bag"}
+          <button type="button" onClick={add} disabled={soldOut || tooMany} className="btn btn-solid flex-1 justify-center py-4 disabled:opacity-40">
+            {soldOut ? pt.soldOut : added ? pt.added : pt.addToBag}
           </button>
           <WishlistButton slug={product.slug} label className="h-12 rounded-full border border-charcoal/20 px-5 hover:border-charcoal" />
         </div>
@@ -203,41 +234,37 @@ export function ProductExperience({ product }: { product: Product }) {
           {added && (
             <motion.p initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 text-sm">
               <Link href="/cart" className="link-line">
-                View your bag and see everything as one bouquet →
+                {pt.viewBag}
               </Link>
             </motion.p>
           )}
         </AnimatePresence>
 
+        {tooMany && stock !== null && <p className="mt-3 text-sm text-burgundy">{pt.notEnough(stock)}</p>}
+        {!soldOut && !tooMany && stock !== null && stock <= 5 && <p className="mt-3 text-sm text-burgundy">{t.shop.fewLeft(stock)}</p>}
         <ul className="mt-8 grid gap-3 border-y border-charcoal/10 py-6 text-sm text-charcoal/75 sm:grid-cols-2">
-          <li>✦ Handmade to order in about {product.productionDays} {product.productionDays === 1 ? "day" : "days"}</li>
-          <li>✦ Free delivery over {formatPrice(FREE_SHIPPING_FROM_MINOR)}</li>
-          <li>✦ Gift note & occasion card at checkout</li>
-          <li>✦ {edible ? "Edible — best-before date on the box" : "Keepsake — made to last for years"}</li>
+          <li>✦ {pt.handmade(product.productionDays)}</li>
+          <li>✦ {pt.freeDelivery(formatPrice(FREE_SHIPPING_FROM_MINOR))}</li>
+          <li>✦ {pt.giftNote}</li>
+          <li>✦ {edible ? pt.edibleLine : pt.keepsakeLine}</li>
         </ul>
 
         <div className="mt-2 divide-y divide-charcoal/10">
-          <Detail title="About this piece" open>
-            <p>{product.description}</p>
+          <Detail title={pt.about} open>
+            <p>{text.description}</p>
           </Detail>
-          <Detail title="Materials & care">
+          <Detail title={pt.materials}>
             {materials.map((m) => (
               <p key={m} className="mb-3">
-                <strong className="font-medium">{MATERIAL_BY_ID[m].name}.</strong> {MATERIAL_BY_ID[m].care}
+                <strong className="font-medium">{materialText(m, locale).name}.</strong> {materialText(m, locale).care}
               </p>
             ))}
           </Detail>
-          <Detail title="Dimensions">
-            <p>
-              Height approx. {product.heightCm} cm{isStem && <> · flower head approx. {product.headCm} cm</>}. Each piece is handmade, so small
-              variations are part of its character.
-            </p>
+          <Detail title={pt.dimensions}>
+            <p>{pt.dimensionsText(product.heightCm, isStem ? product.headCm : undefined)}</p>
           </Detail>
-          <Detail title="Delivery & returns">
-            <p>
-              Made to order and shipped in protective packaging. Keepsake flowers can be returned unused within 14 days. Chocolate is food and
-              cannot be returned once delivered, unless it arrives damaged.
-            </p>
+          <Detail title={pt.deliveryReturns}>
+            <p>{pt.deliveryText}</p>
           </Detail>
         </div>
       </div>

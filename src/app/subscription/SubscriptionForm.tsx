@@ -5,21 +5,14 @@ import { z } from "zod";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { MATERIALS } from "@/lib/catalog/materials";
 import { Field, Notice } from "@/components/auth/AuthShell";
+import { useT } from "@/lib/i18n/client";
+import { materialText } from "@/lib/catalog/i18n";
 
-const FREQ = [
-  { key: "weekly", name: "Every week" },
-  { key: "biweekly", name: "Every two weeks" },
-  { key: "monthly", name: "Every month" },
-  { key: "quarterly", name: "Every three months" },
-] as const;
-const SIZES = [
-  { key: "petite", name: "Petite", note: "3–5 stems" },
-  { key: "classic", name: "Classic", note: "7–9 stems" },
-  { key: "grand", name: "Grand", note: "13–15 stems" },
-] as const;
+const FREQ = ["weekly", "biweekly", "monthly", "quarterly"] as const;
+const SIZES = ["petite", "classic", "grand"] as const;
 
-const schema = z.object({
-  email: z.string().trim().email("Please enter a valid email address."),
+const makeSchema = (emailMsg: string) => z.object({
+  email: z.string().trim().email(emailMsg),
   frequency: z.enum(["weekly", "biweekly", "monthly", "quarterly"]),
   material: z.string().min(1),
   palette: z.string().max(60),
@@ -27,13 +20,15 @@ const schema = z.object({
 });
 
 export function SubscriptionForm() {
-  const [form, setForm] = useState({ email: "", frequency: "monthly", material: "mixed", palette: "Soft pinks & ivory", size: "classic" });
+  const { t, locale } = useT();
+  const s = t.subscription;
+  const [form, setForm] = useState({ email: "", frequency: "monthly", material: "mixed", palette: s.coloursDefault, size: "classic" });
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = schema.safeParse(form);
+    const parsed = makeSchema(t.contact.vEmail).safeParse(form);
     if (!parsed.success) return setError(parsed.error.issues[0].message);
     setError(null);
     setStatus("sending");
@@ -48,8 +43,7 @@ export function SubscriptionForm() {
   if (status === "sent") {
     return (
       <Notice tone="success">
-        You’re on the list. We’ll email you a proposal for your first delivery — nothing is charged and no recurring payment starts until you
-        explicitly confirm it.
+        {s.done}
       </Notice>
     );
   }
@@ -59,19 +53,19 @@ export function SubscriptionForm() {
   return (
     <form onSubmit={submit} className="space-y-9">
       <fieldset>
-        <legend className="eyebrow mb-3 text-charcoal/60">How often</legend>
+        <legend className="eyebrow mb-3 text-charcoal/60">{s.howOften}</legend>
         <div className="grid grid-cols-2 gap-2">
           {FREQ.map((f) => (
-            <button key={f.key} type="button" aria-pressed={form.frequency === f.key} onClick={() => setForm({ ...form, frequency: f.key })} className={pill(form.frequency === f.key)}>
-              {f.name}
+            <button key={f} type="button" aria-pressed={form.frequency === f} onClick={() => setForm({ ...form, frequency: f })} className={pill(form.frequency === f)}>
+              {s.freq[f]}
             </button>
           ))}
         </div>
       </fieldset>
       <fieldset>
-        <legend className="eyebrow mb-3 text-charcoal/60">Material</legend>
+        <legend className="eyebrow mb-3 text-charcoal/60">{s.material}</legend>
         <div className="flex flex-wrap gap-2">
-          {[{ id: "mixed", short: "Surprise me" }, ...MATERIALS.filter((m) => !m.edible)].map((m) => (
+          {[{ id: "mixed", short: s.surprise }, ...MATERIALS.filter((m) => !m.edible).map((m) => ({ id: m.id, short: materialText(m.id, locale).short }))].map((m) => (
             <button key={m.id} type="button" aria-pressed={form.material === m.id} onClick={() => setForm({ ...form, material: m.id })} className={pill(form.material === m.id)}>
               {m.short}
             </button>
@@ -79,24 +73,24 @@ export function SubscriptionForm() {
         </div>
       </fieldset>
       <fieldset>
-        <legend className="eyebrow mb-3 text-charcoal/60">Size</legend>
+        <legend className="eyebrow mb-3 text-charcoal/60">{s.size}</legend>
         <div className="grid grid-cols-3 gap-2">
-          {SIZES.map((s) => (
-            <button key={s.key} type="button" aria-pressed={form.size === s.key} onClick={() => setForm({ ...form, size: s.key })} className={pill(form.size === s.key)}>
-              <span className="block font-medium">{s.name}</span>
-              <span className="text-xs opacity-70">{s.note}</span>
+          {SIZES.map((z) => (
+            <button key={z} type="button" aria-pressed={form.size === z} onClick={() => setForm({ ...form, size: z })} className={pill(form.size === z)}>
+              <span className="block font-medium">{s.sizes[z][0]}</span>
+              <span className="text-xs opacity-70">{s.sizes[z][1]}</span>
             </button>
           ))}
         </div>
       </fieldset>
-      <Field label="Preferred colours" name="palette" value={form.palette} maxLength={60} onChange={(e) => setForm({ ...form, palette: e.target.value })} />
-      <Field label="Email" name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+      <Field label={s.colours} name="palette" value={form.palette} maxLength={60} onChange={(e) => setForm({ ...form, palette: e.target.value })} />
+      <Field label={s.email} name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
       {error && <Notice tone="error">{error}</Notice>}
-      {status === "error" && <Notice tone="error">Something went wrong. Please try again.</Notice>}
+      {status === "error" && <Notice tone="error">{s.error}</Notice>}
       <button type="submit" disabled={status === "sending"} className="btn btn-solid disabled:opacity-50">
-        {status === "sending" ? "Sending…" : "Request my subscription"}
+        {status === "sending" ? s.sending : s.request}
       </button>
-      <p className="text-xs leading-relaxed text-charcoal/55">This is a request, not a payment. Recurring billing only starts after you confirm it explicitly. You can pause or cancel any time.</p>
+      <p className="text-xs leading-relaxed text-charcoal/55">{s.note}</p>
     </form>
   );
 }

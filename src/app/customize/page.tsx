@@ -1,23 +1,26 @@
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/ui/PageIntro";
+import { getT } from "@/lib/i18n/server";
 import { BouquetStudio } from "./Studio";
 
-export const metadata: Metadata = {
-  title: "Bouquet Studio",
-  description: "Mix fabric, knitted, glass, chocolate, brick and chenille flowers into your own bouquet and see it in 3D as you build it.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.studio.eyebrow, description: t.studio.lead };
+}
 
-export default function CustomizePage() {
+export default async function CustomizePage() {
+  const { t } = await getT();
+  const st = t.studio;
   return (
     <>
       <PageIntro
-        eyebrow="Bouquet studio"
+        eyebrow={st.eyebrow}
         title={
           <>
-            Compose your <em className="font-editorial italic text-burgundy">own</em> bouquet.
+            {st.title1} <em className="font-editorial italic text-burgundy">{st.title2}</em> {st.title3}
           </>
         }
-        lead="Mix any of our flowers and colours, choose the wrapping and ribbon, and watch your bouquet take shape in 3D. Drag the preview to turn it."
+        lead={st.lead}
       />
       <BouquetStudio />
     </>

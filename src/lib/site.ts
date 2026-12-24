@@ -10,10 +10,10 @@ export const siteConfig = {
 };
 
 export const mainNav = [
-  { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop" },
-  { href: "/collections", label: "Collections" },
-  { href: "/customize", label: "Customize" },
-  { href: "/our-story", label: "Our Story" },
-  { href: "/subscription", label: "Subscription" },
+  { href: "/", key: "home" },
+  { href: "/shop", key: "shop" },
+  { href: "/collections", key: "collections" },
+  { href: "/customize", key: "customize" },
+  { href: "/our-story", key: "story" },
+  { href: "/subscription", key: "subscription" },
 ] as const;

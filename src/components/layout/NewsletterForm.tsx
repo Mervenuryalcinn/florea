@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowIcon } from "./Icons";
+import { useT } from "@/lib/i18n/client";
 
 type Status = { kind: "idle" | "sending" | "ok" | "info" | "error"; message?: string };
 
@@ -9,6 +10,7 @@ export function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const { t, locale } = useT();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -17,7 +19,7 @@ export function NewsletterForm() {
       const res = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, consent }),
+        body: JSON.stringify({ email, consent, locale }),
       });
       const data = (await res.json()) as { ok: boolean; message: string; configured?: boolean };
       if (!res.ok || !data.ok) {
@@ -27,7 +29,7 @@ export function NewsletterForm() {
       setStatus({ kind: "ok", message: data.message });
       setEmail("");
     } catch {
-      setStatus({ kind: "error", message: "Something went wrong. Please try again." });
+      setStatus({ kind: "error", message: t.newsletter.error });
     }
   }
 
@@ -35,7 +37,7 @@ export function NewsletterForm() {
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <div className="flex items-center border-b border-ivory/30 focus-within:border-champagne">
         <label htmlFor="newsletter-email" className="sr-only">
-          Email address
+          {t.newsletter.email}
         </label>
         <input
           id="newsletter-email"
@@ -44,14 +46,14 @@ export function NewsletterForm() {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="Your email address"
+          placeholder={t.newsletter.email}
           className="w-full bg-transparent py-3 text-[0.95rem] placeholder:text-ivory/40 focus:outline-none"
         />
         <button
           type="submit"
           disabled={status.kind === "sending"}
           className="flex h-10 w-10 shrink-0 items-center justify-center text-champagne disabled:opacity-40"
-          aria-label="Subscribe"
+          aria-label={t.newsletter.subscribe}
         >
           <ArrowIcon />
         </button>
@@ -63,7 +65,7 @@ export function NewsletterForm() {
           onChange={(e) => setConsent(e.target.checked)}
           className="mt-0.5 accent-[#C4A77D]"
         />
-        I agree to receive emails from FLORÉA and have read the privacy notice (KVKK). I can unsubscribe at any time.
+        {t.newsletter.consent}
       </label>
       <p aria-live="polite" className="min-h-5 text-xs">
         {status.message && (

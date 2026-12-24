@@ -65,3 +65,63 @@ export const CHAPTERS: Chapter[] = [
     note: "Edible — unlike our keepsake flowers, chocolate has a shelf life. Storage and best-before details come with every box.",
   },
 ];
+
+const CHAPTERS_TR: Chapter[] = [
+  {
+    number: "01",
+    eyebrow: "Kumaş Çiçekler",
+    title: "İpekten kesildi,",
+    accent: "elde şekillendi.",
+    body: "İpek, saten ve kadife; dokunuşları ve parlaklıkları için seçilir, ardından kumaş bir çiçeğin şeklini hatırlayana dek yaprak yaprak kesilip biçimlendirilir.",
+    steps: [
+      { title: "Seçim", text: "Her kumaş rengi, dökümü ve ışığı yakalayışı için seçilir." },
+      { title: "Kesim & şekil", text: "Yapraklar elde kesilir ve ısıtılmış aletlerle kıvrılır." },
+      { title: "Montaj", text: "Katman katman, yapraklar telli bir sapın etrafında toplanır." },
+    ],
+    cta: { href: "/shop?material=fabric", label: "Kumaş çiçekleri keşfet" },
+  },
+  {
+    number: "02",
+    eyebrow: "Örgü Çiçekler",
+    title: "İlmek ilmek,",
+    accent: "bir çiçek doğar.",
+    body: "Yumuşak iplikler dokunmak isteyeceğin yapraklara dönüşür. Her örgü çiçek, onu yapan ellerin sakin ritmini taşır — hiçbiri birbirinin tam aynısı değildir.",
+    steps: [
+      { title: "İplik", text: "İlk ilmekten önce iplikler ton ve doku olarak eşleştirilir." },
+      { title: "Örgü", text: "Her yaprak ayrı örülür, kenarı büyürken şekillenir." },
+      { title: "Biçim", text: "Yapraklar dikilerek birleştirilir ve son kıvrımlarına oturtulur." },
+    ],
+    cta: { href: "/shop?material=knitted", label: "Örgü çiçekleri keşfet" },
+  },
+  {
+    number: "03",
+    eyebrow: "Cam Çiçekler",
+    title: "Bir yaprağın içinde",
+    accent: "tutulan ışık.",
+    body: "Cam alevde çekilip kıvrılır, ta ki bir zambağın zarafetini taşıyana dek. Pencere kenarında günün her saatinde renk değiştirir.",
+    steps: [
+      { title: "Toplama", text: "Cam alevde yumuşatılır ve ince formlara çekilir." },
+      { title: "Şekillendirme", text: "Yapraklar cam henüz canlıyken çekilir, kıvrılır ve birleştirilir." },
+      { title: "Tavlama", text: "Bitmiş parça kalıcı olsun diye yavaşça soğutulur." },
+    ],
+    cta: { href: "/shop?material=glass", label: "Cam çiçekleri keşfet" },
+  },
+  {
+    number: "04",
+    eyebrow: "Çikolata Çiçekler",
+    title: "Tadına varılacak",
+    accent: "bir çiçek.",
+    body: "Kaybolmak için yapılan tek çiçeğimiz. Temperlenmiş çikolata yapraklara dönüşür, elde birleştirilir ve yenilebilir altın dokunuşlarıyla tamamlanır.",
+    steps: [
+      { title: "Temperleme", text: "Çikolata net bir kırılma ve saten parlaklık için temperlenir." },
+      { title: "Yapraklar", text: "Her yaprak şekillenip donar, sonra güle dönüşür." },
+      { title: "Altın", text: "Yenilebilir altın varak elle yerleştirilir." },
+    ],
+    cta: { href: "/shop?material=chocolate", label: "Çikolata çiçekleri keşfet" },
+    note: "Yenilebilir — kalıcı çiçeklerimizin aksine çikolatanın raf ömrü vardır. Saklama ve son tüketim bilgisi her kutuda yer alır.",
+  },
+];
+
+export function chaptersFor(locale: "en" | "tr") {
+  return locale === "tr" ? CHAPTERS_TR : CHAPTERS;
+}
